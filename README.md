@@ -44,8 +44,9 @@ Claude Code 플러그인으로 설치해도 됩니다.
 | 기능 | 조작 |
 |---|---|
 | 장 넘기기 | `←` `→` · 모바일은 좌우로 밀기 |
-| 글자 고치고 파일에 덮어쓰기 | `E` 로 편집 켜고 `⌘S` 로 저장 |
+| 글자 고치고 파일에 덮어쓰기 | `E` 로 편집 켜고 `⌘S` 로 저장 (저장 서버로 열면 자동 저장) |
 | 강의 중 화면 배율 | `]` 확대 · `[` 축소 · `\` 원래대로 |
+| 장 안의 그래픽 움직임 (모션) | 들어갈 때 한 번 재생 · `R` 이나 클릭으로 다시 재생 |
 
 ## 구성
 
@@ -55,6 +56,8 @@ skills/hyeseong-ppt/
 ├── styles/
 │   ├── airbnb/  (기본)       style.md · template.html · design-spec.md · design-spec.html
 │   └── minimal/             style.md · template.html · design-spec.md · design-spec.html
+├── motions/                 장 안에서 움직이는 그래픽 8종 (제목 각인·흐름 켜기·숫자 올리기 …)
+├── tools/serve.py           저장 서버 — 고치는 즉시 원본에 저장, 에이전트 수정 시 탭 자동 새로고침
 └── utils/kakao-chat/        카카오톡 채팅 화면 재현 유틸
 ```
 
