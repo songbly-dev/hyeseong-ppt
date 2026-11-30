@@ -21,7 +21,7 @@
   --r-sm:8px; --r-md:14px; --r-lg:20px; --r-full:9999px;
   --lift:rgba(0,0,0,.02) 0 0 0 1px,rgba(0,0,0,.04) 0 2px 6px 0,rgba(0,0,0,.1) 0 4px 8px 0;  /* 그림자는 이 한 단뿐 */
   --on-ink:#b0b0b0; --prompt-bg:#222222;
-  --sans:"Airbnb Cereal VF",Circular,Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  --sans:"Airbnb Cereal VF",Circular,Inter,Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
   --zoom:1;        /* 강의 중 [ ] 키로 바뀌는 배율 — 손으로 고치지 않는다 */
 }
 
@@ -276,12 +276,283 @@ footer{gap:18px;padding-top:14px}
 @media(max-width:600px){.hint{display:none}.tools{position:fixed;right:10px;bottom:10px;z-index:9}
   .tools .edit-btn:not(#edit),.dg-tools{display:none}}
 </style>
+<style>
+/* Airbnb semantic colors. The lecture dark palette is a local adaptation. */
+:root{
+  color-scheme:light;
+  --canvas:var(--paper);--primary:var(--rausch);--primary-active:var(--rausch-active);
+  --primary-disabled:var(--rausch-soft);--surface-soft:var(--soft);--surface-strong:var(--strong);
+  --hairline:var(--line);--hairline-soft:var(--line-soft);--border-strong:var(--line-strong);
+  --star-rating:var(--ink);--on-primary:#ffffff;--luxe:#460479;--plus:#92174d;
+  --primary-error-text:#c13515;--primary-error-text-hover:#b32505;--legal-link:#428bff;
+  --scrim:#000000;--scrim-opacity:.5;--primary-fill:var(--primary);
+}
+html[data-dark]{color-scheme:dark;--primary-fill:#a62a49;--primary-error-text:#ffab95;--primary-error-text-hover:#ffc7b8;--legal-link:#95baff}
+.ui-btn,.ui-btn:visited{background:var(--primary-fill);color:var(--on-primary)}
+.ui-btn:active,html[data-dark] .ui-btn:active{background:var(--primary-active);color:var(--paper)}
+.ui-btn:disabled,html[data-dark] .ui-btn:disabled{background:var(--primary-disabled);color:var(--on-primary);cursor:not-allowed}
+
+
+html[data-dark]{color-scheme:dark;--paper:#151619;--ink:#f2f1f3;--body:#e0dfe3;--muted:#b6b5bd;--muted-soft:#aaa9b2;--line:#494950;--line-soft:#38383f;--line-strong:#6c6b74;--soft:#26272d;--strong:#303138;--rausch:#ff87a1;--rausch-active:#ff9db1;--rausch-soft:#542d39;--prompt-bg:#232429;--lift:0 0 0 1px #48484f}
+html[data-dark] :is(.card,.steps,.hero,.flow,.figure,.badge,.dg-node,.search,.work-card,.edit-btn,.nav button){background:#202126}
+html[data-dark] :is(.band,.steps b,.dg-node.ink){background:#36363f;color:var(--ink)}
+html[data-dark] :is(.flow strong,.prompt .skill,.band.rausch,.ui-btn,.edit-btn.on,.dg-node.rausch){background:#a62a49;color:white}
+html[data-dark] .course .band.lime{background:var(--rausch-soft)}
+
+
+
+
+
+
+
+
+
+html[data-dark] .venn circle[fill="#fff"]{fill:var(--soft)}
+html[data-dark] .venn g circle{fill:var(--rausch-soft)}
+html[data-dark] .venn circle[stroke]{stroke:var(--ink)}
+html[data-dark] .venn .v-c span{color:var(--body)}
+html[data-dark] [style*="background:var(--ink)"][style*="color:#fff"]{background:#36363f!important}
+html[data-dark] .dg-node.ghost{background:transparent}
+</style>
+
+<script>
+(() => {
+  const key='hyeseong-ppt-theme';
+  const system=matchMedia('(prefers-color-scheme: dark)');
+  const root=document.documentElement;
+  const paletteKey='hyeseong-ppt:palette:'+location.pathname;
+  let palette=root.dataset.palette||'native';
+  try {palette=localStorage.getItem(paletteKey)||palette} catch {}
+  root.dataset.palette=palette==='dreaming-star'?palette:'native';
+  let mode=root.dataset.theme||'auto';
+  try {mode=localStorage.getItem(key)||mode} catch {}
+  if(!['auto','dark','light'].includes(mode))mode='auto';
+  function apply(){
+    root.dataset.theme=mode;
+    root.toggleAttribute('data-dark',mode==='dark'||(mode==='auto'&&system.matches));
+  }
+  apply();system.addEventListener('change',apply);
+  document.addEventListener('DOMContentLoaded',()=>{
+    const select=document.getElementById('deckTheme');
+    const colors=document.getElementById('deckPalette');
+    colors.value=root.dataset.palette;
+    colors.addEventListener('keydown',e=>e.stopPropagation());
+    colors.onchange=()=>{
+      root.dataset.palette=colors.value;
+      try {localStorage.setItem(paletteKey,colors.value)} catch {}
+    };
+    select.value=mode;
+    select.addEventListener('keydown',e=>e.stopPropagation());
+    select.onchange=()=>{mode=select.value;apply();try{localStorage.setItem(key,mode)}catch{}};
+  });
+})();
+</script>
+<style>
+mark.deck-marker{background:var(--rausch-soft);color:var(--ink);border-radius:.14em;padding:0 .07em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+body:not(.editing) #text-marker{display:none}
+</style>
+<style>
+/* Two independent controls: slide colors and display brightness. */
+.deck-settings{display:flex;align-items:center;gap:8px;margin-inline:auto 10px}
+.deck-select{position:relative;display:inline-flex;align-items:center;color:var(--ink)}
+.deck-select select{appearance:none;-webkit-appearance:none;margin:0;min-height:36px;padding:7px 32px 7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:inherit;font:600 13px/1.3 var(--sans,system-ui);cursor:pointer}
+.deck-select::after{content:"";position:absolute;right:13px;top:50%;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-72%) rotate(45deg);pointer-events:none}
+.deck-select select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.deck header #scriptToggle{margin-left:0}
+@media(max-width:560px){
+  .deck header,.rehearsing .deck header{height:auto;min-height:0;flex-wrap:wrap;gap:6px 8px;padding-block:8px}
+  .deck header .brand{flex:1;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  .deck header #scriptToggle{margin:0}
+  .deck-settings{order:1;flex-basis:100%;margin:0;gap:6px}
+  .deck-select select{min-height:36px;font-size:12px}
+}
+/* Published dreaming-star.space design tokens. Geometry comes from the chosen template. */
+html[data-palette="dreaming-star"]{
+  --paper:#fff;--ink:#111b3d;--body:#3a4566;--muted:#55607f;--muted-soft:#6b7593;
+  --soft:#f5f6fb;--soft-2:#f9fafd;--strong:#e9ecf6;--line:#dfe3ed;--line-soft:#e9ecf6;--line-strong:#7a85a4;
+  --rausch:#1b2a6b;--rausch-active:#31459a;--rausch-soft:#fff3c7;--lime:#ffc928;
+  --primary:#ffc928;--primary-fill:var(--primary);--primary-active:#ecaf03;--on-primary:#111b3d;
+  --prompt-bg:#111b3d;--on-ink:#c7cddf;--blue:#31459a;--track:#dfe3ed;
+  --deck-card:#fff;--deck-brand:#1b2a6b;--deck-heading:#1b2a6b;--deck-mark:#ffc928;--deck-mark-ink:#111b3d
+}
+html[data-palette="dreaming-star"][data-dark]{
+  --paper:#0a1026;--ink:#f5f6fb;--body:#e9ecf6;--muted:#c7cddf;--muted-soft:#a3adc9;
+  --soft:#111b3d;--soft-2:#111b3d;--strong:#1b2a6b;--line:#3a4566;--line-soft:#22293e;--line-strong:#7a85a4;
+  --rausch:#ffc928;--rausch-active:#ffdd72;--rausch-soft:#664204;--primary-active:#ffdd72;--on-primary:#0a1026;
+  --blue:#9db0ff;--track:#3a4566;--deck-card:#111b3d;--deck-heading:#ffc928;--deck-mark:transparent;--deck-mark-ink:#ffc928;--lift:0 0 0 1px var(--line)
+}
+/* Light slides use the site's navy title and star-yellow marker. */
+html[data-palette="dreaming-star"]:not([data-dark]) .slide :is(h1,h2){color:var(--deck-brand)}
+html[data-palette="dreaming-star"]:not([data-dark]) :is(h1,h2) .accent{
+  color:inherit;
+  background:linear-gradient(to top,var(--deck-mark) 0 22%,transparent 22%);
+  -webkit-box-decoration-break:clone;box-decoration-break:clone;
+}
+html[data-palette="dreaming-star"] :is(.brand,.kicker){color:var(--deck-heading)}
+html[data-palette="dreaming-star"] mark.deck-marker{background:var(--deck-mark);color:var(--deck-mark-ink)}
+html[data-palette="dreaming-star"] :is(.card,.steps,.hero,.flow,.figure,.badge,.dg-node,.search,.work-card,.edit-btn,.nav button),html[data-palette="dreaming-star"] :is(#scriptToggle,#practicePanel,#practicePanel button){background:var(--deck-card);color:var(--ink);border-color:var(--line)}
+html[data-palette="dreaming-star"] :is(.band,.steps b,.dg-node.ink){background:var(--deck-brand);color:white}
+html[data-palette="dreaming-star"] :is(.band b,.prompt .skill){color:#ffc928}
+html[data-palette="dreaming-star"] :is(.flow strong,.prompt .skill,.band.rausch,.band.lime,.ui-btn,.edit-btn.on,.dg-node.rausch,.dg-node.lime,.orb){background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+html[data-palette="dreaming-star"] .dg-node.ghost{background:transparent}
+html[data-palette="dreaming-star"] :is(.dg-node.rausch,.dg-node.lime) span{color:var(--on-primary)}
+html[data-palette="dreaming-star"] .venn g circle{fill:var(--rausch-soft)}
+html[data-palette="dreaming-star"] .type-area{--lime:#ffc928}
+html[data-palette="dreaming-star"] #nextEssential{background:var(--primary)!important;color:var(--on-primary)!important}
+html[data-palette="dreaming-star"] #speechText{color:var(--ink);background:var(--paper);border-color:var(--line)}
+/* Opt in on individual cards. Keep palette text colors at full opacity. */
+.slide .card.card-highlight{
+  --muted:var(--body);
+  border:2px solid #FFC928;
+  background-color:#ffc92833;
+}
+</style>
+<style>
+/* Preserve plain-text line breaks after saving and leaving the editor. */
+:where(.slide) :where(h1,h2,h3,p,small,figcaption,th,td,li,.link,.band:not(:has(>p,>small)),.flow span,.flow strong,
+  .steps>div,.pairs>div,.breakdown span,.stat,.prompt:not(:has(>*)),.prompt>*,.dg-node b,.dg-node span){
+  white-space:pre-line;
+}
+.slide .nowrap{white-space-collapse:preserve-breaks}
+</style>
+<style>
+/* macOS terminal demonstration. Only the prompt participates in the motion. */
+.term-window{
+  --term-face:var(--prompt-bg,#202124);--term-text:#f6f7fa;
+  min-width:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--term-face),white 24%);
+  border-radius:12px;background:var(--term-face);color:var(--term-text)
+}
+.term-bar{display:grid;grid-template-columns:minmax(50px,1fr) auto minmax(50px,1fr);align-items:center;gap:6px;
+  padding:5px 12px;background:color-mix(in srgb,var(--term-face),white 7%);
+  border-bottom:1px solid color-mix(in srgb,var(--term-face),white 17%);color:#d6d8df;font:550 12px/1.3 system-ui,sans-serif}
+.term-lights{display:flex;align-items:center;gap:6px}
+.term-lights i{width:11px;height:11px;border-radius:50%;background:#ff6058;box-shadow:inset 0 1px 1px #ffffff59}
+.term-lights i:nth-child(2){background:#ffbd2e}.term-lights i:nth-child(3){background:#28c840}
+.term-name{text-align:center}
+.term-copy{justify-self:end;border:1px solid #ffffff4d;border-radius:6px;background:transparent;color:#f3f4f6;
+  padding:4px 8px;min-height:26px;font:inherit;cursor:pointer}
+.term-copy:hover,.term-copy:focus-visible{background:#ffffff20}.term-copy:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+.term-input{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:10px;padding:clamp(13px,1.4vw,21px);cursor:pointer}
+.term-input::before{content:'❯';color:var(--term-caret,#c6cbd6);font:650 16px/1.5 ui-monospace,monospace}
+.term-window .term-input .type-area{position:relative;margin:0;padding:0;border:0;border-radius:0;background:none;--lime:var(--term-caret,#c6cbd6)}
+.slide .term-window p.type-line{margin:0;color:var(--term-text);font:500 clamp(15px,1.45vw,21px)/1.55 ui-monospace,SFMono-Regular,Menlo,"Apple SD Gothic Neo",monospace;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;text-align:start}
+html[data-palette="dreaming-star"] .term-window{--term-caret:#ffc928}
+.term-window+.term-window,.term-window+p,.card p+.term-window,.lesson-body .term-window+p{margin-top:10px}
+.picture-grid .term-window{margin-block:12px}
+.term-window+div.duo{margin-top:12px}
+@media(max-width:600px){.term-copy{min-height:32px}.term-bar{padding-block:3px}.term-input{gap:7px}}
+</style>
+<style>
+#tocToggle,#deckToc button{
+  font:600 13px/1.3 var(--sans,system-ui);color:var(--ink);background:var(--paper);
+  border:1px solid var(--line);border-radius:var(--r-sm,8px);cursor:pointer;
+}
+#tocToggle{min-height:36px;margin-inline:0 10px;padding:7px 12px;border-radius:999px;white-space:nowrap}
+#deckToc{
+  width:min(640px,calc(100% - 24px));height:min(760px,calc(100dvh - 24px));max-height:none;
+  padding:0;border:1px solid var(--line);border-radius:var(--r-lg,18px);background:var(--paper);color:var(--ink);
+}
+#deckToc[open]{display:flex;flex-direction:column}
+#deckToc::backdrop{background:rgba(0,0,0,.52)}
+.toc-top,.toc-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px}
+.toc-top{border-bottom:1px solid var(--line)}
+.toc-top h2{margin:0;font-size:20px}
+#deckToc :is(#tocClose,#tocExport){padding:8px 12px;min-height:36px}
+.toc-help,.toc-bottom{font-size:13px;line-height:1.45;color:var(--muted)}
+.toc-help{margin:0;padding:9px 16px 4px}
+.toc-selection{display:flex;align-items:center;gap:8px;padding:0 16px 4px;font-size:13px;color:var(--muted)}
+#deckToc #tocClear{padding:3px 8px;min-height:32px}
+.toc-check{display:grid;place-items:center;flex:none;width:36px;height:44px;cursor:pointer}
+.toc-check input{inline-size:17px;block-size:17px;margin:0;accent-color:var(--rausch,var(--green,#167746));cursor:pointer}
+#tocList li:has(input:checked){background:var(--soft);border-radius:var(--r-sm,8px)}
+.toc-bottom{border-top:1px solid var(--line)}
+#tocExport{flex:none}
+#tocList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:4px 12px;list-style:none}
+#tocList li{display:flex;align-items:center;gap:4px;padding:2px;position:relative}
+#deckToc .toc-jump{
+  flex:1;min-height:44px;min-width:0;padding:6px 8px;text-align:left;overflow-wrap:anywhere;
+  display:flex;align-items:baseline;gap:8px;border-color:transparent;background:var(--soft);
+}
+#deckToc .toc-jump[aria-current="step"]{border-color:var(--rausch,var(--green,#167746));background:var(--strong,var(--soft-2))}
+.toc-label{min-width:0}
+.toc-number{font-variant-numeric:tabular-nums;color:var(--muted)}
+.toc-current{font-size:11px;color:var(--muted);white-space:nowrap;margin-left:auto}
+.toc-grip,.toc-move{flex:none;width:44px;height:44px;display:grid;place-items:center}
+.toc-grip{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;color:var(--muted);font-size:21px}
+#tocList.toc-dragging{user-select:none}
+#tocList.toc-dragging .toc-grip{cursor:grabbing}
+#tocList .toc-drag-source{opacity:.55}
+#tocList li[data-drop]::after{content:"";position:absolute;inset-inline:2px;border-top:2px solid var(--rausch,var(--green,#167746));pointer-events:none}
+#tocList li[data-drop="before"]::after{top:0}
+#tocList li[data-drop="after"]::after{bottom:0}
+#deckToc button:disabled{opacity:.35;cursor:default}
+:is(#tocToggle,#deckToc button):focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+@media(max-width:560px){
+  #tocToggle{margin:0;padding-inline:9px}
+  #tocList{padding-inline:5px}
+  .toc-grip{width:36px}
+  .toc-top,.toc-bottom,.toc-help,.toc-selection{padding-inline:10px}
+}
+
+#deckSaveNotice{position:fixed;z-index:20;inset:auto 10px 60px auto;max-width:min(85vw,340px);
+  background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px;pointer-events:none}
+.toc-selection,.toc-save-actions{flex-wrap:wrap}
+.toc-selection button,.toc-save-actions button{min-height:34px;padding:4px 9px}
+.toc-save-actions{display:flex;gap:4px;justify-content:flex-end}
+.toc-main{display:flex;align-items:center;gap:5px;flex:1;min-width:0}
+.toc-controls{display:grid;grid-template-columns:repeat(2,minmax(32px,1fr));gap:2px}
+#deckToc .toc-controls .toc-visibility{grid-column:1/-1;min-height:32px;padding:4px;font-size:12px}
+#deckToc .toc-controls .toc-move{width:auto;min-width:32px;height:32px}
+#deckToc .toc-jump{align-items:center}
+#deckToc .toc-jump:disabled{opacity:.7}
+.toc-current{white-space:normal}
+.toc-number{flex:none;white-space:nowrap}
+.toc-thumb{display:block;flex:none;width:clamp(65px,15vw,112px);aspect-ratio:16/9;overflow:hidden;
+  position:relative;pointer-events:none;contain:strict;background:var(--paper);border:1px solid var(--line);border-radius:5px}
+.toc-thumb-stage{width:1024px;height:576px;position:absolute;inset:0 auto auto 0;transform-origin:top left;
+  display:grid;align-items:center;justify-items:center;pointer-events:none;--zoom:1}
+#deckToc .toc-thumb-stage .slide{display:grid!important;width:92%;height:auto;max-height:none;overflow:visible;
+  animation:none;transform:none;align-self:center}
+.toc-thumb-stage *{animation:none!important;transition:none!important}
+@media(max-width:560px){
+  .toc-check{width:28px}
+  #deckToc .toc-jump{padding:4px;gap:4px}
+  .toc-current{display:block;margin:3px 0 0}
+  .toc-bottom{padding-block:6px}
+}
+
+#deckToc .toc-name-form:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line)}
+.toc-name-form input{flex:1;min-width:115px;min-height:34px;padding:4px 8px;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px}
+#tocList .toc-group{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 6px;margin-top:6px;
+  padding:4px;border:1px solid var(--line);border-radius:8px 8px 0 0;background:var(--soft)}
+.toc-group-label{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0;padding-right:6px}
+.toc-group-label strong{overflow-wrap:anywhere}
+.toc-group-label span{font-size:12px;color:var(--muted);white-space:nowrap}
+.toc-group-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
+#deckToc .toc-group-actions button,#deckToc .toc-name-form button{min-height:36px;padding:4px 7px}
+#deckToc .toc-group-actions .toc-move{width:34px;height:36px}
+#deckToc .toc-group-toggle[aria-pressed="true"]{border-color:var(--ink)}
+#tocList .toc-member{border-inline:2px solid var(--line);padding-inline:2px}
+#tocList .toc-member-last{border-bottom:2px solid var(--line);margin-bottom:6px}
+@media(max-width:410px){
+  #tocList li:has(.toc-controls){display:grid;grid-template-columns:auto auto minmax(0,1fr);row-gap:2px}
+  #tocList .toc-controls{grid-column:3;justify-self:end;grid-template-columns:repeat(2,32px) auto}
+  #deckToc #tocList .toc-controls .toc-visibility{grid-column:3}
+}
+
+@media print{#tocToggle,#deckToc[open]{display:none}}
+</style>
 </head>
 <body>
 <main class="deck">
 
 <header>
   <div class="brand">{brand — 영문 소문자 한 단어}</div>
+<div class="deck-settings" role="group" aria-label="발표 화면 설정">
+  <span class="deck-select"><select id="deckPalette" aria-label="색상 테마" title="색상 테마"><option value="native">에어비앤비</option><option value="dreaming-star">상상별연구소</option></select></span>
+  <span class="deck-select"><select id="deckTheme" aria-label="화면 모드" title="화면 모드"><option value="auto">기기 설정</option><option value="dark">다크 모드</option><option value="light">라이트 모드</option></select></span>
+</div>
+  <button type="button" id="tocToggle" aria-controls="deckToc" aria-expanded="false">목차</button>
   <div class="count"><span id="current">01</span> / <span id="total">09</span></div>
 </header>
 
@@ -332,7 +603,7 @@ footer{gap:18px;padding-top:14px}
       <div class="pairs"><div><span>{항목}</span><code>{값}</code></div><div><span>{항목}</span><code>{값}</code></div></div>
       <p style="margin:14px 0 0;font-size:14px;font-weight:600">{A의 수정 비용}</p>
     </div>
-    <div class="card pick" style="min-height:0">
+    <div class="card card-highlight" style="min-height:0">
       <small class="badge" style="margin-bottom:10px">{고를 쪽 표시}</small>
       <p style="margin:0 0 12px;font-size:15px;font-weight:600;color:var(--ink)">{B의 구조}</p>
       <div class="pairs"><div><span>{공통 규칙}</span><code>{값}</code></div></div>
@@ -416,11 +687,7 @@ footer{gap:18px;padding-top:14px}
       <span><b style="display:inline-grid;place-items:center;width:22px;height:22px;margin-right:6px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px">2</b>{단계}</span><i>→</i>
       <span><b style="display:inline-grid;place-items:center;width:22px;height:22px;margin-right:6px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px">3</b>{단계}</span>
     </div>
-    <div class="prompt">
-      <span class="skill">{USE SKILL NAME}</span>
-      <strong>{수강생이 그대로 칠 프롬프트 본문.}</strong>
-      <small>{제약 1} · {제약 2} · {제약 3}</small>
-    </div>
+    <div class="term-window"><div class="term-bar"><span class="term-lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="term-name">Claude Code</span><button type="button" class="term-copy" aria-live="polite">복사</button></div><div class="term-input"><div class="type-area mo" data-motion="typing" data-dur="3.9"><p class="type-line">이 폴더에서 이번 주 모임 공지를 찾아 세 문장으로 요약해 줘.</p></div></div></div>
   </div>
 </section>
 
@@ -518,6 +785,7 @@ footer{gap:18px;padding-top:14px}
   <div class="progress"><i id="bar"></i></div>
   <div class="tools" data-editor>
     <button id="edit" class="edit-btn" title="클릭해서 글자 고치기 (E)">편집</button>
+    <button id="text-marker" class="edit-btn" type="button" title="선택한 글자 강조 또는 해제">형광펜</button>
     <button id="save" class="edit-btn" hidden>저장</button>
     <button id="reset" class="edit-btn" hidden>원래대로</button>
     <span class="dg-tools" id="dg-tools" hidden>
@@ -538,32 +806,324 @@ footer{gap:18px;padding-top:14px}
   </div>
 </footer>
 </main>
+<dialog id="deckToc" aria-labelledby="tocTitle">
+  <div class="toc-top">
+    <h2 id="tocTitle">목차</h2>
+    <button id="tocClose" type="button">닫기</button>
+  </div>
+  <p class="toc-help" data-editor>손잡이·↑↓로 옮겨요. 그룹 손잡이는 전체를 옮겨요. 여러 장을 체크하면 같은 그룹 안이나 그룹 밖에서 함께 옮길 수 있어요.</p>
+  <div class="toc-selection" data-editor>
+    <span id="tocSelectionCount" aria-live="polite">0장 선택</span>
+    <button id="tocHideSelected" type="button" disabled>선택 숨기기</button>
+    <button id="tocRestoreSelected" type="button" disabled>선택 다시 표시</button>
+    <button id="tocCreateGroup" type="button" disabled>그룹 만들기</button>
+    <button id="tocLeaveGroup" type="button" hidden>그룹에서 빼기</button>
+    <button id="tocClear" type="button" disabled>선택 해제</button>
+  </div>
+  <form id="tocNameForm" class="toc-name-form" data-editor hidden>
+    <input id="tocGroupName" aria-label="그룹 이름" placeholder="그룹 이름" maxlength="60" required>
+    <button type="submit">이름 저장</button>
+    <button type="button">취소</button>
+  </form>
+  <ol id="tocList" role="list"></ol>
+  <div class="toc-bottom" data-editor>
+    <span id="tocStatus" role="status" aria-live="polite">순서·숨김·그룹은 이 브라우저에 저장돼요.</span>
+    <div class="toc-save-actions">
+      <button id="tocRetry" type="button" hidden>원본에 저장</button>
+      <button id="tocExport" type="button">HTML 내려받기</button>
+    </div>
+  </div>
+</dialog>
+<span data-editor id="deckSaveNotice" role="status" hidden></span>
+<script id="deckOrder" type="application/json">{}</script>
 
 <script>
-const s=[...document.querySelectorAll('.slide')],
+const s=[...document.querySelectorAll('.deck > .slide')];
+/* Prefer author-provided IDs. Give plain sections and duplicated examples unique fallback IDs. */
+const reservedIds=new Set(s.map(slide=>slide.dataset.slideId).filter(Boolean));
+const seenIds=new Set();
+s.forEach((slide,index)=>{
+  let id=slide.dataset.slideId;
+  if(!id||seenIds.has(id)){
+    id='slide-'+(index+1);
+    while(reservedIds.has(id))id+='-';
+    reservedIds.add(id);
+    slide.dataset.slideId=id;
+  }
+  seenIds.add(id);
+});
+const
+      slidesById=new Map(s.map(slide=>[slide.dataset.slideId,slide])),
+      slideIds=slides=>slides.map(slide=>slide.dataset.slideId),
+      orderKey='lecture-order-v1:'+location.pathname,
+      embeddedState=JSON.parse(document.getElementById('deckOrder').textContent),
       c=document.getElementById('current'),
       t=document.getElementById('total'),
       b=document.getElementById('bar'),
       p=document.getElementById('prev'),
       n=document.getElementById('next');
+const authoredSlides=[...s];
+const authoredIds=slideIds(authoredSlides);
+const copyBases=new Map(authoredSlides.map(slide=>[slide.dataset.slideId,slide.cloneNode(true)]));
+const copyRecords=new Map();
+const newDeckId=prefix=>prefix+'-'+(globalThis.crypto?.randomUUID?.()||
+  (Date.now().toString(36)+Math.random().toString(36).slice(2)));
+const copyIdPattern=/^copy-[a-z0-9-]{8,64}$/;
+function mergeAuthoredOrder(order,defaults=authoredIds){
+  for(let index=0;index<defaults.length;index++){
+    const id=defaults[index];
+    if(order.includes(id))continue;
+    const preceding=defaults.slice(0,index).findLast(key=>order.includes(key));
+    order.splice(order.indexOf(preceding)+1,0,id);
+  }
+  return order;
+}
+const copySelector='.slide h1,.slide h2,.slide h3,.slide p,.slide small,.slide figcaption,'+
+  '.slide .link,.slide .band,.flow span,.flow strong,.steps>div,.pairs>div,'+
+  '.breakdown span,.stat,.prompt,.slide td,.slide th,.slide li';
+function copyTextFields(slide){
+  const elements=[...slide.querySelectorAll(copySelector)].filter(el=>!el.closest('.dg'));
+  return elements.filter(el=>!elements.some(parent=>parent!==el&&parent.contains(el)));
+}
+function compactAssets(slide){
+  return [...new Set([...slide.querySelectorAll('[src],[href],[poster]')].flatMap(el=>
+    ['src','href','poster'].map(attr=>el.getAttribute(attr)).filter(value=>value?.startsWith('data:'))
+  ))];
+}
+function rekeyCopy(slide,id){
+  const ids=new Map();
+  for(const node of [slide,...slide.querySelectorAll('[id]')]){
+    if(!node.id)continue;
+    const old=node.id;
+    node.id=id+'--'+ids.size;
+    ids.set(old,node.id);
+  }
+  slide.querySelectorAll('*').forEach(node=>{
+    for(const attr of ['for','aria-labelledby','aria-describedby','aria-controls','headers','data-from','data-to']){
+      const value=node.getAttribute(attr);
+      if(value)node.setAttribute(attr,value.split(/\s+/).map(key=>ids.get(key)||key).join(' '));
+    }
+    for(const {name,value} of Array.from(node.attributes)){
+      const linked=ids.get(value.slice(1));
+      if(value.startsWith('#')&&linked)node.setAttribute(name,'#'+linked);
+      else if(value.includes('url(#'))node.setAttribute(name,value.replace(/url\(#([^\)]+)\)/g,(original,key)=>
+        ids.has(key)?'url(#'+ids.get(key)+')':original));
+    }
+  });
+}
+function cleanCopy(slide){
+  const clean=slide.cloneNode(true);
+  clean.classList.remove('active');
+  delete clean.dataset.omyoStep;
+  clean.querySelectorAll('[data-mo-gen],script,.dg-wire,.dg-grip').forEach(el=>el.remove());
+  clean.querySelectorAll('.dg-sel').forEach(el=>el.classList.remove('dg-sel'));
+  clean.querySelectorAll('.dg-fit').forEach(wrapper=>{
+    const diagram=wrapper.querySelector('.dg');
+    if(diagram){
+      diagram.style.transform='';
+      wrapper.replaceWith(diagram);
+    }
+  });
+  clean.querySelectorAll('[contenteditable],[data-edit]').forEach(el=>{
+    el.removeAttribute('contenteditable');
+    el.removeAttribute('data-edit');
+  });
+  return clean;
+}
+// Snapshot the small editable fields. Source text edits must never flow into a copy.
+function snapshotFields(fields,assets){
+  return fields.map((el,index)=>{
+    const html=el.innerHTML;
+    const compact=html.replace(/data:[^"'<>&\s]+/g,value=>{
+      const index=assets.indexOf(value);
+      if(index===-1)throw new Error('copy asset missing');
+      return 'deck-asset:'+index+':';
+    });
+    if(compact.length>65536)throw new Error('copy changes too large');
+    return [index,compact];
+  });
+}
+function applyCopyDelta(nodes,pairs,assets){
+  for(const [index,html] of pairs){
+    if(nodes[index])nodes[index].innerHTML=html.replace(/deck-asset:(\d+):/g,(match,asset)=>assets[+asset]||match);
+  }
+}
+function readCopies(state){
+  const records=new Map();
+  if(!Array.isArray(state?.copies))return records;
+  const validPairs=pairs=>Array.isArray(pairs)&&pairs.every(pair=>Array.isArray(pair)&&
+    pair.length===2&&Number.isInteger(pair[0])&&pair[0]>=0&&typeof pair[1]==='string'&&
+    pair[1].length<=65536&&!/data:[^"'<>&\s]+/.test(pair[1]));
+  for(const record of state.copies){
+    if(!record||typeof record.id!=='string'||!copyIdPattern.test(record.id)||
+      typeof record.source!=='string'||record.source===record.id||!copyBases.has(record.source)||
+      (slidesById.has(record.id)&&slidesById.get(record.id).dataset.cloneSource!==record.source)||
+      !validPairs(record.text)||!validPairs(record.diagrams)||
+      (record.note!==undefined&&(typeof record.note!=='string'||record.note.length>65536)))continue;
+    records.set(record.id,record);
+  }
+  return records;
+}
+function mountCopy(record){
+  copyRecords.set(record.id,record);
+  if(slidesById.has(record.id))return slidesById.get(record.id);
+  const base=copyBases.get(record.source);
+  const assets=compactAssets(base);
+  const slide=cleanCopy(base);
+  applyCopyDelta(copyTextFields(slide),record.text,assets);
+  applyCopyDelta([...slide.querySelectorAll('.dg')],record.diagrams,assets);
+  rekeyCopy(slide,record.id);
+  slide.dataset.slideId=record.id;
+  slide.dataset.cloneSource=record.source;
+  document.querySelector('.deck').insertBefore(slide,document.querySelector('.deck > footer'));
+  slidesById.set(record.id,slide);
+  s.push(slide);
+  return slide;
+}
+function snapshotCopy(slide){
+  const source=slide.dataset.cloneSource||slide.dataset.slideId;
+  const base=copyBases.get(source);
+  const assets=compactAssets(base);
+  const clean=cleanCopy(slide);
+  const record={
+    id:newDeckId('copy'), source,
+    text:snapshotFields(copyTextFields(clean),assets),
+    diagrams:snapshotFields([...clean.querySelectorAll('.dg')],assets)
+  };
+  const note=window.speakerNoteFor?.(slide);
+  if(typeof note==='string')record.note=note;
+  return record;
+}
+function copyGroup(group){
+  const original=allSlides.filter(slide=>group.ids.includes(slide.dataset.slideId));
+  const snapshot=()=>original.map(snapshotCopy);
+  const records=window.MO?MO.bare(snapshot):snapshot();
+  const copies=records.map(mountCopy);
+  allSlides.splice(allSlides.indexOf(original[original.length-1])+1,0,...copies);
+  copies.forEach((slide,index)=>{
+    if(hiddenSlides.has(original[index].dataset.slideId))hiddenSlides.add(slide.dataset.slideId);
+    document.dispatchEvent(new CustomEvent('deck:clone',{detail:slide}));
+  });
+  const groupCopy={id:newDeckId('group'),name:group.name.slice(0,56)+' 복사본',
+    ids:slideIds(copies),enabled:group.enabled};
+  slideGroups.push(groupCopy);
+  return groupCopy;
+}
+function currentOrder(saved,records=new Map()){
+  if(!Array.isArray(saved)||!saved.length||new Set(saved).size!==saved.length||
+    saved.some(id=>!authoredIds.includes(id)&&!records.has(id))||
+    [...records.keys()].some(id=>!saved.includes(id)))return null;
+  return mergeAuthoredOrder([...saved]);
+}
+const embeddedCopies=readCopies(embeddedState);
+const embeddedOrder=currentOrder(embeddedState.order,embeddedCopies)||authoredIds;
+const serverMode=document.querySelector('meta[name="deck-state-server"]')?.content;
+const pendingKey=orderKey+':pending';
+const initialRevision=embeddedState.revision??null;
+const validHidden=ids=>Array.isArray(ids)&&new Set(ids).size===ids.length&&
+  ids.every(id=>slidesById.has(id))&&ids.length<s.length;
+let orderState={...embeddedState,order:embeddedOrder}, chosenCopies=embeddedCopies;
+let restoredDraft=false, staleDraft=false;
+try{
+  const pending=serverMode ? JSON.parse(sessionStorage.getItem(pendingKey)) : null;
+  const draft=pending || JSON.parse(localStorage.getItem(orderKey));
+  const draftCopies=readCopies(draft);
+  const base=currentOrder(draft?.base,embeddedCopies), order=currentOrder(draft?.order,draftCopies);
+  if(document.getElementById('tocExport') && order && (draft.revision??null)===initialRevision &&
+      JSON.stringify(base)===JSON.stringify(embeddedOrder)){
+    orderState={...draft,order};
+    chosenCopies=draftCopies;
+    restoredDraft=!!serverMode;
+  }else if(pending)staleDraft=true;
+}catch{}
+for(const id of orderState.order){
+  if(chosenCopies.has(id))mountCopy(chosenCopies.get(id));
+}
+const allSlides=orderState.order.map(id=>slidesById.get(id));
+const hiddenSlides=new Set(validHidden(orderState.hidden)?orderState.hidden:[]);
+const slideGroups=[];
+const claimedSlides=new Set(), groupIds=new Set();
+for(const group of Array.isArray(orderState.groups)?orderState.groups:[]){
+  if(typeof group?.name!=='string'||!group.name.trim()||!Array.isArray(group.ids))continue;
+  const ids=slideIds(allSlides).filter(id=>group.ids.includes(id)&&!claimedSlides.has(id));
+  if(!ids.length)continue;
+  ids.forEach(id=>claimedSlides.add(id));
+  const id=typeof group.id==='string'&&/^group-[a-z0-9-]{8,64}$/.test(group.id)&&!groupIds.has(group.id)
+    ? group.id : newDeckId('group');
+  groupIds.add(id);
+  slideGroups.push({id,name:group.name.trim().slice(0,60),ids,enabled:group.enabled!==false});
+}
+function groupFor(id){
+  return slideGroups.find(group=>group.ids.includes(id));
+}
+function hiddenInLesson(id){
+  return hiddenSlides.has(id)||groupFor(id)?.enabled===false;
+}
+// Keep surviving members together if an older layout or a source edit inserted a slide.
+const groupedOrder=allSlides.filter(slide=>{
+  const id=slide.dataset.slideId, group=groupFor(id);
+  return !group||group.ids[0]===id;
+}).flatMap(slide=>groupFor(slide.dataset.slideId)?.ids.map(id=>slidesById.get(id))||[slide]);
+allSlides.splice(0,allSlides.length,...groupedOrder);
+if(allSlides.every(slide=>hiddenInLesson(slide.dataset.slideId))){
+  slideGroups.forEach(group=>group.enabled=true);
+}
+const orderedSlides=allSlides.filter(slide=>!hiddenInLesson(slide.dataset.slideId));
+function deckStatePayload(includeCopies=true){
+  const order=slideIds(allSlides);
+  return {order,hidden:[...hiddenSlides],groups:slideGroups.map(group=>({
+    id:group.id,name:group.name,ids:order.filter(id=>group.ids.includes(id)),enabled:group.enabled
+  })),...(includeCopies&&copyRecords.size?{copies:[...copyRecords.values()]}:{})};
+}
+function deckStateJSON(state){
+  return JSON.stringify(state).replace(/</g,'\\u003c');
+}
+function visibleTarget(slide){
+  const index=allSlides.indexOf(slide);
+  if(index<0)return undefined;
+  return allSlides.slice(index).find(item=>orderedSlides.includes(item)) ||
+    allSlides.slice(0,index).reverse().find(item=>orderedSlides.includes(item));
+}
 let i=0;
-t.textContent=String(s.length).padStart(2,'0');
+window.deckFileRevision=document.querySelector('meta[name="deck-file-revision"]')?.content;
+let fileQueue=Promise.resolve();
+window.deckWrite=operation=>{
+  const write=fileQueue.then(operation);
+  fileQueue=write.catch(()=>{});
+  return write;
+};
 function show(x){
-  i=Math.max(0,Math.min(s.length-1,x));
-  s.forEach((v,k)=>v.classList.toggle('active',k===i));
+  if(!orderedSlides.length)return;
+  i=Math.max(0,Math.min(orderedSlides.length-1,x));
+  const activeSlide=orderedSlides[i];
+  s.forEach(slide=>slide.classList.toggle('active',slide===activeSlide));
+  updatePosition();
+  activeSlide.scrollTop=0;                            /* 모바일에서 스크롤한 장을 넘기면 맨 위부터 */
+}
+function updatePosition(){
+  const last=i===orderedSlides.length-1;
+  t.textContent=String(orderedSlides.length).padStart(2,'0');
   c.textContent=String(i+1).padStart(2,'0');
-  b.style.width=((i+1)/s.length*100)+'%';
-  p.disabled=i===0; n.disabled=i===s.length-1;
-  document.dispatchEvent(new CustomEvent('deck:slide',{detail:{i,last:i===s.length-1}}));
-  s[i].scrollTop=0;                                  /* 모바일에서 스크롤한 장을 넘기면 맨 위부터 */
+  b.style.width=((i+1)/orderedSlides.length*100)+'%';
+  p.disabled=i===0; n.disabled=last;
+  document.dispatchEvent(new CustomEvent('deck:slide',{detail:{i,last}}));
 }
 p.onclick=()=>show(i-1); n.onclick=()=>show(i+1);
 addEventListener('keydown',e=>{
-  if(e.target.isContentEditable)return;
+  if(e.target.isContentEditable || e.target.closest('a,button,input,select,textarea,dialog') && e.key===' ')return;
   if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();show(i+1)}
   if(['ArrowLeft','PageUp'].includes(e.key))show(i-1);
 });
-show(0);
+const slideParams=new URLSearchParams(location.search);
+const startSlide=Number(slideParams.get('slide'));
+const startById=slidesById.get(slideParams.get('id'));
+if(orderedSlides.length){
+  if(startById)show(orderedSlides.indexOf(visibleTarget(startById)));
+  else if(Number.isInteger(startSlide)&&startSlide>=1&&startSlide<=s.length)show(orderedSlides.indexOf(visibleTarget(s[startSlide-1])));
+  else show(orderedSlides.indexOf(visibleTarget(slidesById.get(orderState.active))));
+}else{
+  p.disabled=n.disabled=document.getElementById('tocToggle').disabled=true;
+}
 
 /* 모바일 스와이프 — 좌우로 밀면 장이 넘어간다. 세로 스크롤·짧은 탭·편집 중에는 동작하지 않는다 */
 (function(){
@@ -659,6 +1219,11 @@ addEventListener('keydown',e=>{
   }
   const shown=()=>cvs.filter(cv=>cv.closest('.slide.active'));
   function refresh(){cvs.forEach(fit);shown().forEach(render)}
+  document.addEventListener('deck:clone',event=>{
+    const diagrams=Array.from(event.detail.querySelectorAll('.dg'));
+    cvs.push(...diagrams);
+    diagrams.forEach(fit);
+  });
   window.DGV={fit,render,refresh,size};
   refresh();
   addEventListener('resize',refresh);
@@ -671,10 +1236,8 @@ addEventListener('keydown',e=>{
    E(한글 ㄷ) 또는 [편집] 으로 켠다 · [저장] / ⌘S 는 이 HTML 파일을 그대로 덮어쓴다
    파일은 처음 한 번만 고르면 되고, 그 뒤로는 묻지 않고 덮어쓴다 */
 (function(){
-  const SEL='.slide h1,.slide h2,.slide h3,.slide p,.slide small,.slide figcaption,'
-           +'.slide .link,.slide .band,.flow span,.flow strong,.steps>div,.pairs>div,'
-           +'.breakdown span,.stat,.prompt';
-  const all=[...document.querySelectorAll(SEL)].filter(el=>!el.closest('.dg'));   /* 도식 글자는 도식 편집기가 맡는다 */
+  const SEL=copySelector;
+  const all=[...document.querySelectorAll(SEL)].filter(el=>!el.closest('.dg,[data-clone-source]'));   /* 도식 글자는 도식 편집기가 맡는다 */
   const nodes=all.filter(el=>!all.some(o=>o!==el&&o.contains(el)));
   if(!nodes.length)return;
   nodes.forEach((el,i)=>el.dataset.edit=i);
@@ -682,6 +1245,19 @@ addEventListener('keydown',e=>{
   const FILE=decodeURIComponent(location.pathname.split('/').pop()||'deck.html');
   const KEY='maro-ppt:'+location.pathname;
   const origin=nodes.map(el=>el.innerHTML);
+  const byEditIndex=new Map(nodes.map(el=>[el.dataset.edit,el]));
+  function addCopyFields(slide){
+    copyTextFields(slide).forEach((el,index)=>{
+      const key=slide.dataset.slideId+':'+index;
+      el.dataset.edit=key;
+      byEditIndex.set(key,el);
+      nodes.push(el);
+      origin.push(el.innerHTML);
+      if(document.body.classList.contains('editing'))el.setAttribute('contenteditable',PT?'plaintext-only':'true');
+    });
+  }
+  s.filter(slide=>slide.dataset.cloneSource).forEach(addCopyFields);
+  document.addEventListener('deck:clone',event=>addCopyFields(event.detail));
   const PT=(()=>{const d=document.createElement('div');
     d.setAttribute('contenteditable','plaintext-only');
     return d.contentEditable==='plaintext-only'})();
@@ -710,9 +1286,9 @@ addEventListener('keydown',e=>{
     if(!e){                                            /* 예전 형식(자리 번호만) — 위치를 확신할 수 없어 붙이지 않는다 */
       for(const k in s)if(typeof s[k]==='string')lost.push({o:'',v:s[k]});
     }else for(const k in e){
-      const {o,v}=e[k];let el=nodes[k];
+      const {o,v}=e[k];let el=byEditIndex.get(k);
       if(!el||el.innerHTML!==o||used.has(el)){
-        const c=nodes.filter(n=>n.innerHTML===o&&!used.has(n));
+        const c=k.includes(':')?[]:nodes.filter(n=>!n.closest('[data-clone-source]')&&n.innerHTML===o&&!used.has(n));
         el=c.length===1?c[0]:null;
       }
       if(el){el.innerHTML=v;used.add(el)}else lost.push({o,v});
@@ -731,7 +1307,7 @@ addEventListener('keydown',e=>{
 
   function store(){
     const e={};
-    nodes.forEach((el,i)=>{if(el.innerHTML!==origin[i])e[i]={o:origin[i],v:el.innerHTML}});
+    nodes.forEach((el,i)=>{if(el.innerHTML!==origin[i])e[el.dataset.edit]={o:origin[i],v:el.innerHTML}});
     try{
       if(Object.keys(e).length)localStorage.setItem(KEY,JSON.stringify({v:2,e}));
       else localStorage.removeItem(KEY);
@@ -744,49 +1320,108 @@ addEventListener('keydown',e=>{
   /* 저장 서버 모드 — tools/serve.py 로 열었으면(http://127.0.0.1) 고칠 때마다 원본에 바로 쓴다.
      파일 고르기 창이 없다. 에이전트가 그 사이 파일을 고치면 새로고침해서 그 변경을 받고,
      저장 안 한 편집은 원래 글자 기준으로 다시 붙여 저장한다 */
-  let SRV=false, base=0, busy=false, leaving=false, stimer=0;
+  const SRV=serverMode==='local'&&!!window.deckFileRevision;
+  let busy=false,leaving=false,stimer=0,editVersion=0;
   const SP=decodeURIComponent(location.pathname);
-  const H={'X-Maro':'1'};
-  const idx=()=>[...document.querySelectorAll('.slide')].findIndex(s=>s.classList.contains('active'));
   function reloadKeep(){
-    store(); leaving=true;
-    try{sessionStorage.setItem('maro-slide:'+SP,idx())}catch(_){}
+    store();leaving=true;
+    try{sessionStorage.setItem('maro-slide:'+SP,orderedSlides[i]?.dataset.slideId||'');}catch{}
     location.reload();
   }
   async function srvSave(){
+    if(leaving)return;
     if(busy){clearTimeout(stimer);stimer=setTimeout(srvSave,300);return}
     busy=true;
     try{
-      const r=await fetch(location.pathname,{method:'PUT',headers:{...H,'X-Base-Mtime':String(base),'Content-Type':'text/html; charset=utf-8'},body:html()});
-      if(r.status===409){say('에이전트가 파일을 고쳐서 새로 불러온다 — 내 편집은 다시 붙는다',3000);reloadKeep();return}
-      if(!r.ok)throw new Error('HTTP '+r.status);
-      base=(await r.json()).mtime;
-      nodes.forEach((el,i)=>origin[i]=el.innerHTML);
-      try{localStorage.removeItem(KEY)}catch(_){}
-      if(window.DG)DG.saved();
-      say('저장됨',900);
-    }catch(err){say('저장 실패 — 저장 서버가 꺼졌을 수 있다 ('+err.message+')',6000)}
+      await window.deckWrite(async()=>{
+        const version=editVersion;
+        const sent=nodes.map(el=>el.innerHTML);
+        const response=await fetch(location.pathname,{method:'PUT',mode:'same-origin',redirect:'error',
+          headers:{'X-Maro':'1','X-Base-Revision':window.deckFileRevision,'Content-Type':'text/html; charset=utf-8'},body:html()});
+        if(response.status===409){reloadKeep();return}
+        if(!response.ok)throw new Error('HTTP '+response.status);
+        window.deckFileRevision=(await response.json()).revision;
+        sent.forEach((value,index)=>origin[index]=value);
+        if(window.DG&&version===editVersion)DG.saved();
+        store();
+        if(version===editVersion)say('저장됨',900);
+      });
+    }catch(err){say('원본에 저장하지 못했어요 ('+err.message+')',6000);}
     finally{busy=false}
   }
-  (async()=>{
-    if(!/^https?:$/.test(location.protocol))return;
+  if(SRV){
     try{
-      const ok=await fetch('/__maro/ping',{headers:H,cache:'no-store'});if(!ok.ok)return;
-      const st=await fetch('/__maro/stat?p='+encodeURIComponent(location.pathname),{headers:H,cache:'no-store'});
-      base=(await st.json()).mtime;SRV=true;
-    }catch(_){return}
-    try{const n=sessionStorage.getItem('maro-slide:'+SP);
-      if(n!==null){sessionStorage.removeItem('maro-slide:'+SP);if(typeof show==='function')show(+n)}}catch(_){}
-    if(dirty())srvSave();                                   /* 새로고침 전에 저장 못 한 편집 */
-    setInterval(async()=>{                                  /* 에이전트가 고치면 바로 받아 온다 */
-      if(busy||leaving)return;
+      const active=sessionStorage.getItem('maro-slide:'+SP);
+      if(active){
+        sessionStorage.removeItem('maro-slide:'+SP);
+        const target=visibleTarget(slidesById.get(active));
+        if(target)show(orderedSlides.indexOf(target));
+      }
+    }catch{}
+    if(dirty())setTimeout(srvSave,0);
+    setInterval(async()=>{
+      if(busy||leaving||document.getElementById('deckToc').open)return;
+      const before=window.deckFileRevision;
       try{
-        const r=await fetch('/__maro/stat?p='+encodeURIComponent(location.pathname),{headers:H,cache:'no-store'});
-        const m=(await r.json()).mtime;
-        if(m!==base&&!busy&&!(document.activeElement&&document.activeElement.isContentEditable))reloadKeep();
-      }catch(_){}
+        const response=await fetch('/__maro/stat?p='+encodeURIComponent(location.pathname),{cache:'no-store'});
+        if(!response.ok)return;
+        const disk=(await response.json()).revision;
+        if(disk&&disk!==before&&before===window.deckFileRevision&&!busy&&!leaving&&
+            !document.getElementById('deckToc').open&&!document.activeElement?.isContentEditable)reloadKeep();
+      }catch{}
     },1500);
-  })();
+  }
+  // Store the range while a touch or keyboard user moves to the toolbar.
+  const markerButton=document.getElementById('text-marker');
+  let markedRange=null;
+  document.addEventListener('selectionchange',()=>{
+    const selection=window.getSelection();
+    if(!on || !selection.rangeCount || selection.isCollapsed)return;
+    const range=selection.getRangeAt(0);
+    const parent=range.commonAncestorContainer;
+    const field=(parent.nodeType===1?parent:parent.parentElement).closest('[data-edit]');
+    markedRange=field?.closest('.slide.active')?range.cloneRange():null;
+  });
+  document.addEventListener('deck:slide',()=>{markedRange=null});
+  document.addEventListener('deck:edit',()=>{markedRange=null});
+  markerButton.addEventListener('pointerdown',event=>event.preventDefault());
+  markerButton.onclick=()=>{
+    const range=markedRange;
+    if(!on || !range || range.collapsed){say('먼저 한 문장 안에서 강조할 글자를 선택하세요.',3000);return}
+    const parent=range.commonAncestorContainer;
+    const field=(parent.nodeType===1?parent:parent.parentElement).closest('.slide.active [data-edit]');
+    if(!field)return;
+    const walker=document.createTreeWalker(field,NodeFilter.SHOW_TEXT);
+    const parts=[];
+    for(let node=walker.nextNode();node;node=walker.nextNode()){
+      if(!range.intersectsNode(node))continue;
+      const start=node===range.startContainer?range.startOffset:0;
+      const end=node===range.endContainer?range.endOffset:node.length;
+      if(end>start)parts.push({node,start,end});
+    }
+    if(!parts.length)return;
+    const remove=parts.every(({node})=>node.parentElement.closest('mark.deck-marker'));
+    for(const {node,start,end} of parts.reverse()){
+      const mark=node.parentElement.closest('mark.deck-marker');
+      if(mark&&!remove)continue;
+      if(end<node.length)node.splitText(end);
+      const segment=start?node.splitText(start):node;
+      if(remove){
+        const after=document.createRange();
+        after.selectNodeContents(mark);after.setStartAfter(segment);
+        const tail=mark.cloneNode(false);tail.append(after.extractContents());
+        mark.after(segment);
+        if(tail.textContent)segment.after(tail);
+        if(!mark.textContent)mark.remove();
+      }else{
+        const wrap=document.createElement('mark');wrap.className='deck-marker';
+        segment.before(wrap);wrap.append(segment);
+      }
+    }
+    field.normalize();markedRange=null;window.getSelection().removeAllRanges();
+    changed();say(remove?'하이라이트를 지웠어요.':'하이라이트를 넣었어요.',1800);
+  };
+
   function mode(v){
     on=v; document.body.classList.toggle('editing',on);
     nodes.forEach(el=>on?el.setAttribute('contenteditable',PT?'plaintext-only':'true')
@@ -815,8 +1450,18 @@ addEventListener('keydown',e=>{
     c.querySelectorAll('.dg-sel').forEach(e=>e.classList.remove('dg-sel'));
     c.querySelector('body').classList.remove('dg-on');
     c.querySelectorAll('#dg-tools,#final').forEach(e=>e.setAttribute('hidden',''));
+    document.dispatchEvent(new CustomEvent('deck:serialize',{detail:c}));
     return '<!doctype html>\n'+c.outerHTML;
   }
+  window.downloadLecture=(filename)=>{
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([html()],{type:'text/html;charset=utf-8'}));
+    link.download=filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  };
 
   /* 파일 핸들 — 한 번 고르면 IndexedDB 에 남아 다음 실행에서도 바로 덮어쓴다 */
   const idb=()=>new Promise((ok,no)=>{
@@ -897,7 +1542,7 @@ addEventListener('keydown',e=>{
   /* 편집 기능 삭제 — 마지막 장에서만 보인다. data-editor 가 붙은 것(편집 스크립트·편집 CSS·푸터 도구)을
      걷어낸 발표용 HTML 을 새 파일로 저장한다. 장 넘기기·확대축소·도식 그림은 남는다 */
   document.addEventListener('deck:slide',e=>{bFinal.hidden=!e.detail.last});
-  bFinal.hidden=!document.querySelector('.slide:last-of-type.active');
+  bFinal.hidden=i!==orderedSlides.length-1;
   async function strip(){
     if(!confirm('편집 기능을 뺀 발표용 HTML 을 따로 저장합니다.\n'
       +'확대·축소와 장 넘기기는 그대로 남고, 저장한 파일은 다시 편집할 수 없습니다.\n'
@@ -905,6 +1550,7 @@ addEventListener('keydown',e=>{
     if(on)mode(false);
     const d=new DOMParser().parseFromString(html(),'text/html');
     d.querySelectorAll('[data-editor]').forEach(e=>e.remove());
+    d.querySelector('#deckOrder').textContent=deckStateJSON({...deckStatePayload()});
     const text='<!doctype html>\n'+d.documentElement.outerHTML,
           name=FILE.replace(/\.html?$/i,'')+'-발표용.html';
     try{
@@ -931,8 +1577,36 @@ addEventListener('keydown',e=>{
     say('되돌렸다',2000);
   };
   document.addEventListener('input',e=>{if(e.target.closest('[data-edit]'))changed()});
+  function insertPlainText(event,text){
+    const field=event.target.closest('[data-edit]');
+    const selection=window.getSelection();
+    if(!field || !selection.rangeCount)return;
+    const range=selection.getRangeAt(0);
+    if(!field.contains(range.commonAncestorContainer))return;
+    event.preventDefault();
+    range.deleteContents();
+    const node=document.createTextNode(text.replace(/\r\n?/g,'\n'));
+    range.insertNode(node);
+    range.setStart(node,node.length);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    changed();
+  }
+  document.addEventListener('beforeinput',event=>{
+    if(event.inputType==='insertParagraph'&&event.target.closest('[data-edit]')){
+      event.preventDefault();
+      if(!document.execCommand('insertLineBreak'))insertPlainText(event,'\n');
+    }else if(event.inputType==='insertText'&&!event.isComposing&&/[\r\n]/.test(event.data||'')){
+      insertPlainText(event,event.data);
+    }
+  });
+  document.addEventListener('paste',event=>{
+    if(event.clipboardData)insertPlainText(event,event.clipboardData.getData('text/plain'));
+  });
   /* 고칠 때마다 브라우저에 적어 두고, 이 탭에서 한 번 저장한 뒤로는 1초 뒤 원본에도 바로 쓴다 */
   function changed(){
+    editVersion++;
     store();
     if(SRV){clearTimeout(stimer);stimer=setTimeout(srvSave,400);return}
     if(!auto||!handle)return;
@@ -976,11 +1650,22 @@ addEventListener('keydown',e=>{
     return c.innerHTML;
   }
   let origin=cvs.map(shot);
+  const diagramKey=(cv,index)=>{
+    const slide=cv.closest('[data-clone-source]');
+    return slide?slide.dataset.slideId+':'+[...slide.querySelectorAll('.dg')].indexOf(cv):String(index);
+  };
+  document.addEventListener('deck:clone',event=>{
+    const diagrams=Array.from(event.detail.querySelectorAll('.dg'));
+    cvs.push(...diagrams);
+    origin.push(...diagrams.map(shot));
+  });
   /* 저장 안 한 도식 복구 — 파일의 그 도식이 저장 당시 원본(o) 그대로일 때만 되돌려 놓는다.
      에이전트가 도식을 고쳤으면 덮어쓰지 않고 알린다 */
   try{const s=JSON.parse(localStorage.getItem(KEY)||'{}'),e=s&&s.v===2?s.e:{};let n=0,bad=0;
     for(const k in e){
-      const cv=[cvs[k],...cvs].find(c=>c&&shot(c)===e[k].o);
+      const exact=cvs.find((cv,index)=>diagramKey(cv,index)===k);
+      const cv=exact&&shot(exact)===e[k].o?exact:
+        (!k.includes(':')?cvs.find(c=>!c.closest('[data-clone-source]')&&shot(c)===e[k].o):null);
       if(cv&&shot(cv)===e[k].o){cv.innerHTML=e[k].v;n++}else bad++;
     }
     if(!(s&&s.v===2))bad+=Object.keys(s||{}).length;
@@ -989,7 +1674,7 @@ addEventListener('keydown',e=>{
       +'그 사이 파일의 도식이 바뀌어(에이전트 수정 등) 덮어쓰지 않았습니다.'),600);
   }catch(e){}
   function store(){
-    const e={};cvs.forEach((cv,i)=>{const h=shot(cv);if(h!==origin[i])e[i]={o:origin[i],v:h}});
+    const e={};cvs.forEach((cv,i)=>{const h=shot(cv);if(h!==origin[i])e[diagramKey(cv,i)]={o:origin[i],v:h}});
     try{
       if(Object.keys(e).length)localStorage.setItem(KEY,JSON.stringify({v:2,e}));
       else localStorage.removeItem(KEY);
@@ -1003,7 +1688,8 @@ addEventListener('keydown',e=>{
   const touch=cv=>record(cv,shot(cv));               /* 바꾸기 직전에 부른다 */
   function restore(cv,html){cv.innerHTML=html;sel=null;DGV.render(cv);store()}
   function step(cv,back){
-    const a=back?undo:redo,b=back?redo:undo,u=a.pop();
+    const a=back?undo:redo,b=back?redo:undo, index=a.findLastIndex(change=>change.cv===cv);
+    const u=index<0?null:a.splice(index,1)[0];
     if(!u){say(back?'되돌릴 것이 없다':'다시 할 것이 없다',1500);return}
     b.push({cv:u.cv,html:shot(u.cv)});restore(u.cv,u.html);
   }
@@ -1019,7 +1705,7 @@ addEventListener('keydown',e=>{
     const cv=active();
     if(bar)bar.hidden=!cv;
     document.body.classList.toggle('dg-on',!!cv);
-    if(!cv){pick(null);from=null}
+    if(!cv||(sel&&!cv.contains(sel))||(from&&!cv.contains(from))){pick(null);from=null}
   }
   document.addEventListener('deck:edit',sync);
   document.addEventListener('deck:slide',sync);
@@ -1124,7 +1810,7 @@ addEventListener('keydown',e=>{
 
   /* 키 — 캡처 단계에서 먼저 받아, 도식에서 쓴 키는 덱(장 넘기기)으로 흘려보내지 않는다 */
   addEventListener('keydown',e=>{
-    const cv=active();if(!cv||e.target.isContentEditable)return;
+    const cv=active();if(!cv||e.target.isContentEditable||e.target.closest('#deckToc'))return;
     const mod=e.metaKey||e.ctrlKey,k=e.key;let used=true;
     if(k==='Escape'){if(from){from=null;say('',0)}else pick(null)}
     else if(mod&&e.code==='KeyZ')step(cv,!e.shiftKey);
@@ -1155,6 +1841,32 @@ addEventListener('keydown',e=>{
 <script>
 /* 모션 정의 — motions/{이름}/motion.md 의 JS 덩이를 이 안에 붙인다. 모션을 안 쓰면 비워 둔다 */
 window.MOTIONS={};
+MOTIONS['typing']={
+  dur:el=>{const s=el.matches('.prompt')?el:el.querySelector('.prompt')||el.firstElementChild;
+    return Math.min(6,.8+s.textContent.replace(/\s+/g,' ').trim().length/45)},
+  init(el,M){
+    const src=el.matches('.prompt')?el:el.querySelector('.prompt')||el.firstElementChild,box=src.parentElement;
+    if(getComputedStyle(box).position==='static')M.css(box,{position:'relative'});
+    const g=M.gen(src.cloneNode(true));
+    g.style.position='absolute';g.style.margin='0';
+    src.after(g);
+    const ts=[],w=document.createTreeWalker(g,NodeFilter.SHOW_TEXT);let x;
+    while(x=w.nextNode())if(x.nodeValue.trim())ts.push({n:x,s:x.nodeValue});
+    const c=M.gen(document.createElement('span'));
+    c.style.cssText+=';display:inline-block;width:.5em;height:1.05em;vertical-align:-.15em;margin-left:1px;background:var(--lime,#c9f450)';
+    el._ty={src,g,ts,c,total:ts.reduce((a,v)=>a+v.s.length,0)};
+  },
+  draw(el,t,M,dur){
+    const {src,g,ts,c,total}=el._ty,done=t>=dur;
+    M.css(src,el.closest('.term-window')?{opacity:done?'1':'0'}:{visibility:done?'visible':'hidden'});
+    g.style.display=done?'none':'';
+    g.style.left=src.offsetLeft+'px';g.style.top=src.offsetTop+'px';g.style.width=src.offsetWidth+'px';
+    let k=Math.round(total*M.seg(t,.2/1.5,dur-.2/1.5,M.ease.lin)),at=ts[0];
+    ts.forEach(v=>{const take=Math.max(0,Math.min(v.s.length,k));v.n.nodeValue=v.s.slice(0,take);
+      if(take>0)at=v;k-=v.s.length});
+    if(at)at.n.after(c);
+  }
+};
 </script>
 
 <script>
@@ -1194,6 +1906,7 @@ window.MOTIONS={};
     el._mo={d};
     if(d.init)d.init(el,M);
     el._mo.dur=+el.dataset.dur||(typeof d.dur==='function'?d.dur(el):d.dur)||2;
+    if(el.dataset.motion==='typing'&&el.closest('.term-window'))el._mo.dur/=1.5;
     return el._mo;
   }
   const loops=el=>{const m=prep(el);return !m.none&&!!m.d.loop&&el.dataset.loop!=='off'};
@@ -1243,6 +1956,663 @@ window.MOTIONS={};
   if(RM.addEventListener)RM.addEventListener('change',play);
   window.MO={...M,play,seek,lift,bare};
   play();
+})();
+</script>
+<script>
+document.querySelectorAll('.term-copy').forEach(button=>{button.textContent='복사'});
+document.addEventListener('click',async event=>{
+  const button=event.target.closest('.term-copy');
+  if(!button)return;
+  const source=button.closest('.term-window').querySelector('.type-line:not([data-mo-gen])');
+  // Read the full editable text even while the visible animation contains only a prefix.
+  const mirror=source.cloneNode(true);
+  mirror.removeAttribute('contenteditable');
+  mirror.style.cssText='position:fixed;left:-200vw;top:0;white-space:pre-wrap;visibility:visible';
+  document.body.append(mirror);
+  const text=mirror.innerText;
+  mirror.remove();
+  let copied=false;
+  try{await navigator.clipboard.writeText(text);copied=true}
+  catch{
+    const area=document.createElement('textarea');
+    area.style.cssText='position:fixed;left:-200vw;top:0';
+    area.value=text;document.body.append(area);area.select();
+    try{copied=document.execCommand('copy')}finally{area.remove();button.focus({preventScroll:true})}
+  }
+  button.textContent=copied?'복사됨':'다시 복사';
+  clearTimeout(button.copyTimer);
+  button.copyTimer=setTimeout(()=>button.textContent='복사',1500);
+});
+</script>
+<script>
+/* 표시 순서만 바꾼다. 슬라이드 DOM과 편집 데이터의 순서는 고정한다. */
+(() => {
+  const dialog=document.getElementById('deckToc');
+  const toggle=document.getElementById('tocToggle');
+  const close=document.getElementById('tocClose');
+  const list=document.getElementById('tocList');
+  const status=document.getElementById('tocStatus');
+  const exportButton=document.getElementById('tocExport');
+  const instructions='순서·숨김·그룹은 이 브라우저에 저장돼요. 다른 기기에서 열려면 HTML을 내려받으세요.';
+  const retry=document.getElementById('tocRetry');
+  const outsideStatus=document.getElementById('deckSaveNotice');
+  const hideSelected=document.getElementById('tocHideSelected');
+  const restoreSelected=document.getElementById('tocRestoreSelected');
+  const selectionCount=document.getElementById('tocSelectionCount');
+  const clear=document.getElementById('tocClear');
+  const createGroup=document.getElementById('tocCreateGroup');
+  const leaveGroup=document.getElementById('tocLeaveGroup');
+  const nameForm=document.getElementById('tocNameForm');
+  const nameInput=document.getElementById('tocGroupName');
+  const selected=new Set();
+  const rowGroups=new WeakMap();
+  let namingGroup=null;
+  let drag=null;
+
+
+  const initialMessage=serverMode==='cloud'?'iCloud 원본 저장 권한을 확인하고 있어요.'
+    :serverMode?'원본 저장 연결을 확인하고 있어요.':instructions;
+  let saveMessage=initialMessage;
+  let revision=initialRevision, confirmedOrder=embeddedOrder, requested=0, saved=0, saving=false, conflict=false;
+  const endpoint=new URL(location.pathname,location.href);
+  endpoint.searchParams.set('__deck_state','1');
+  const headers={'X-Deck-State':'1'};
+  const targetLabel=serverMode==='cloud'?'iCloud 원본':'원본';
+  const capability=serverMode&&exportButton
+    ? fetch(endpoint,{headers,cache:'no-store',mode:'same-origin',redirect:'error'})
+        .then(response=>response.ok?'ready':response.status===403?'denied':'offline').catch(()=> 'offline')
+    : Promise.resolve('static');
+
+  function say(message,canRetry=false){
+    saveMessage=message;
+    if(status)status.textContent=message;
+    if(retry)retry.hidden=!canRetry;
+    if(outsideStatus){outsideStatus.hidden=!serverMode || !canRetry && !conflict && !saving && requested===saved;
+      outsideStatus.textContent=message;}
+  }
+  if(serverMode&&exportButton){
+    capability.then(access=>{
+      if(requested)return;
+      if(serverMode==='cloud'&&copyRecords.size)return say(instructions);
+      if(staleDraft)say('원본이 바뀌어 이전 탭의 미저장 순서를 적용하지 않았어요.');
+      else if(access==='ready'&&restoredDraft)say('이 브라우저의 미저장 배치예요. 적용하면 원본에 저장돼요.',true);
+      else if(access==='ready')say(targetLabel+'에 자동 저장돼요.');
+      else if(access==='denied')say('이 계정은 원본 저장 권한이 없어요. HTML로 내려받을 수 있어요.');
+      else say('원본 저장에 연결할 수 없어요. 다시 열거나 HTML을 내려받으세요.');
+    });
+    addEventListener('beforeunload',event=>{
+      if(requested>saved){event.preventDefault();event.returnValue='';}
+    });
+  }
+  function persist(){
+    const draft={base:confirmedOrder,revision,...deckStatePayload(),...activeState()};
+    if(!serverMode||serverMode==='cloud'&&copyRecords.size){
+      try{
+        localStorage.setItem(orderKey,JSON.stringify(draft));
+        say('이 브라우저에 저장했어요. 다른 기기에서 열려면 HTML을 내려받으세요.');
+      }catch{say('브라우저 저장이 막혀 있어요. HTML을 내려받으세요.');}
+      return;
+    }
+    try{sessionStorage.setItem(pendingKey,JSON.stringify(draft));}catch{}
+    requested++;
+    if(conflict)return say('다른 탭이나 기기에서 원본을 바꿨어요. 현재 배치는 HTML로 내려받을 수 있어요.');
+    if(!saving)void flush();
+  }
+  async function flush(){
+    saving=true;
+    say(targetLabel+'에 저장 중…');
+    try{
+      let access=await capability;
+      if(access==='offline'){
+        const check=await fetch(endpoint,{headers,cache:'no-store',mode:'same-origin',redirect:'error'});
+        access=check.ok?'ready':check.status===403?'denied':'offline';
+      }
+      if(access==='denied'){
+        saving=false;
+        say('이 계정은 원본 저장 권한이 없어요. 현재 배치는 HTML로 내려받을 수 있어요.');
+        return;
+      }
+      if(access!=='ready')throw new Error('offline');
+      while(saved<requested){
+        const sent=requested;
+        const payload={revision,...deckStatePayload()};
+        if(serverMode==='cloud')payload.groups=payload.groups.map(({id,...group})=>group);
+        const response=await window.deckWrite(async()=>{
+          const result=await fetch(endpoint,{method:'PATCH',mode:'same-origin',redirect:'error',cache:'no-store',
+            headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+          if(!result.ok)return {status:result.status};
+          const value=await result.json();
+          if(!value.revision)throw new Error('missing revision');
+          if(value.previousFileRevision&&window.deckFileRevision===value.previousFileRevision){
+            window.deckFileRevision=value.fileRevision;
+          }
+          return value;
+        });
+        if(response.status===409){
+          conflict=true;
+          saving=false;
+          say('다른 탭이나 기기에서 원본을 바꿨어요. 현재 배치를 내려받은 뒤 새로고침하세요.');
+          return;
+        }
+        if(!response.revision)throw new Error('save failed');
+        revision=response.revision;
+        confirmedOrder=payload.order;
+        saved=sent;
+        if(saved<requested){
+          // Only the queued, newer state can follow this write.
+          try{sessionStorage.setItem(pendingKey,JSON.stringify({base:payload.order,revision,...deckStatePayload(),...activeState()}));}catch{}
+        }
+      }
+      try{sessionStorage.removeItem(pendingKey);}catch{}
+      saving=false;
+      say(targetLabel+'에 저장했어요.');
+    }catch{
+      saving=false;
+      say(targetLabel+'에 저장하지 못했어요. 다시 저장하거나 HTML을 내려받으세요.',true);
+    }
+  }
+  if(retry)retry.onclick=()=>{if(!saving&&!conflict)persist();};
+
+  let thumbs;
+  function mountThumbnail(preview,slide){
+    const stage=document.createElement('div');
+    stage.className='toc-thumb-stage';
+    const copied=slide.cloneNode(true);
+    copied.classList.remove('active');
+    copied.removeAttribute('data-slide-id');
+    copied.querySelectorAll('[data-mo-gen],script,iframe,video,audio,object,embed,source').forEach(el=>el.remove());
+    copied.querySelectorAll('[id],[contenteditable],[autofocus]').forEach(el=>{
+      el.removeAttribute('id');el.removeAttribute('contenteditable');el.removeAttribute('autofocus');
+    });
+    // Decks use inline captures. A thumbnail should not fetch an outside image.
+    copied.querySelectorAll('img').forEach(img=>{
+      img.removeAttribute('srcset');
+      const source=img.getAttribute('src');
+      if(source&&!source.startsWith('data:')&&new URL(source,location.href).origin!==location.origin)img.removeAttribute('src');
+      img.loading='lazy';
+    });
+    stage.append(copied);
+    preview.append(stage);
+    const fit=()=>{
+      const width=preview.clientWidth||100;
+      const height=Math.max(576,copied.offsetHeight);
+      const scale=Math.min(width/1024,preview.clientHeight/height);
+      stage.style.height=height+'px';
+      stage.style.left=(width-scale*1024)/2+'px';
+      stage.style.top=(preview.clientHeight-scale*height)/2+'px';
+      stage.style.transform='scale('+scale+')';
+    };
+    fit();
+    for(const img of copied.querySelectorAll('img'))img.addEventListener('load',fit,{once:true});
+  }
+  function observeThumbnails(){
+    if(!('IntersectionObserver' in window))return;
+    thumbs?.disconnect();
+    thumbs=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        const preview=entry.target;
+        if(entry.isIntersecting&&!preview.firstChild)mountThumbnail(preview,slidesById.get(preview.dataset.preview));
+        if(!entry.isIntersecting)preview.replaceChildren();
+      }
+    },{root:list,rootMargin:'70px'});
+    list.querySelectorAll('.toc-thumb').forEach(preview=>thumbs.observe(preview));
+  }
+  function button(className,text,label){
+    const el=document.createElement('button');
+    el.type='button';
+    el.className=className;
+    el.textContent=text;
+    if(label)el.setAttribute('aria-label',label);
+    return el;
+  }
+  function slideTitle(slide){
+    const heading=slide.querySelector('h1,h2') || slide.querySelector('h3');
+    if(!heading)return '';
+    return Array.from(heading.childNodes,node=>node.nodeName==='BR'?' ':node.textContent)
+      .join('').replace(/\s+/g,' ').trim();
+  }
+  function rowFor(id){
+    return [...list.children].find(row=>row.dataset.id===id);
+  }
+  function headerFor(group){
+    return [...list.children].find(row=>rowGroups.get(row)===group);
+  }
+  function nameGroup(group=null){
+    namingGroup=group;
+    nameInput.value=group?.name||'';
+    nameInput.setCustomValidity('');
+    nameForm.hidden=false;
+    nameInput.focus();
+    nameInput.select();
+  }
+  function closeNameForm(){
+    nameForm.hidden=true;
+    (namingGroup?headerFor(namingGroup)?.querySelector('.toc-rename'):createGroup)?.focus();
+    namingGroup=null;
+  }
+  if(nameForm){
+    nameForm.querySelector('[type=button]').onclick=closeNameForm;
+    nameInput.oninput=()=>nameInput.setCustomValidity('');
+    nameForm.onsubmit=event=>{
+      event.preventDefault();
+      const name=nameInput.value.trim();
+      if(!name){
+        nameInput.setCustomValidity('그룹 이름을 입력해 주세요.');
+        nameInput.reportValidity();
+        return;
+      }
+      let group=namingGroup;
+      if(group)group.name=name;
+      else{
+        const ids=slideIds(allSlides).filter(id=>selected.has(id)&&!groupFor(id));
+        if(!ids.length||ids.length!==selected.size)return closeNameForm();
+        group={id:newDeckId('group'),name,ids,enabled:true};
+        slideGroups.push(group);
+        const members=ids.map(id=>slidesById.get(id));
+        const first=allSlides.indexOf(members[0]);
+        const remainder=allSlides.filter(slide=>!selected.has(slide.dataset.slideId));
+        remainder.splice(first,0,...members);
+        allSlides.splice(0,allSlides.length,...remainder);
+        selected.clear();
+      }
+      nameForm.hidden=true;
+      namingGroup=null;
+      commitLayout(activeState(),()=>headerFor(group));
+    };
+  }
+  if(createGroup)createGroup.onclick=()=>nameGroup();
+  function removeFromGroup(group,ids){
+    const state=activeState();
+    const leaving=new Set(ids);
+    const members=allSlides.filter(slide=>group.ids.includes(slide.dataset.slideId));
+    const staying=members.filter(slide=>!leaving.has(slide.dataset.slideId));
+    group.ids=slideIds(staying);
+    if(staying.length){
+      allSlides.splice(allSlides.indexOf(members[0]),members.length,
+        ...staying,...members.filter(slide=>leaving.has(slide.dataset.slideId)));
+    }else slideGroups.splice(slideGroups.indexOf(group),1);
+    selected.clear();
+    commitLayout(state,()=>rowFor(ids[0]),'.toc-visibility');
+  }
+  if(leaveGroup)leaveGroup.onclick=()=>{
+    const ids=slideIds(allSlides).filter(id=>selected.has(id));
+    const group=groupFor(ids[0]);
+    if(group&&ids.every(id=>groupFor(id)===group))removeFromGroup(group,ids);
+  };
+  function renderGroup(group){
+    const row=document.createElement('li');
+    row.className='toc-group';
+    row.tabIndex=-1;
+    rowGroups.set(row,group);
+    const grip=document.createElement('span');
+    grip.className='toc-grip';
+    grip.textContent='⠿';
+    grip.title='그룹 전체 이동';
+    grip.setAttribute('aria-hidden','true');
+    const label=document.createElement('div');
+    label.className='toc-group-label';
+    const name=document.createElement('strong');
+    name.textContent=group.name;
+    const count=document.createElement('span');
+    count.textContent=group.ids.length+'장';
+    label.append(name,count);
+    const actions=document.createElement('div');
+    actions.className='toc-group-actions';
+    for(const [direction,symbol,label] of [[-1,'↑','위'],[1,'↓','아래']]){
+      const move=button('toc-move',symbol,group.name+' 그룹 '+label+'로 이동');
+      move.onclick=()=>reorder(row,moveTarget(row,direction),direction,true);
+      actions.append(move);
+    }
+    const toggleGroup=button('toc-group-toggle','수업에 표시',group.name+' 그룹 수업에 표시');
+    toggleGroup.setAttribute('aria-pressed',String(group.enabled));
+    toggleGroup.textContent+=' · '+(group.enabled?'켬':'끔');
+    toggleGroup.onclick=()=>{
+      if(group.enabled&&orderedSlides.every(slide=>group.ids.includes(slide.dataset.slideId)))return lastVisibleWarning();
+      const state=activeState();
+      group.enabled=!group.enabled;
+      commitLayout(state,()=>headerFor(group),'.toc-group-toggle');
+    };
+    const rename=button('toc-rename','이름 변경',group.name+' 그룹 이름 변경');
+    rename.onclick=()=>nameGroup(group);
+    const dissolve=button('toc-dissolve','그룹 해제',group.name+' 그룹 해제');
+    dissolve.onclick=()=>removeFromGroup(group,group.ids);
+    const copy=button('toc-copy','그룹 복사',group.name+' 그룹 복사');
+    copy.onclick=()=>{
+      const state=activeState();
+      let result;
+      try{result=copyGroup(group)}
+      catch{say('이 그룹을 복사할 수 없어요. 현재 배치는 유지했어요.');return}
+      commitLayout(state,()=>headerFor(result),'.toc-copy');
+    };
+    actions.append(toggleGroup,rename,copy,dissolve);
+    row.append(grip,label,actions);
+    return row;
+  }
+  function selectCount(){
+    if(!selectionCount)return;
+    const ids=[...selected];
+    selectionCount.textContent=selected.size+'장 선택';
+    clear.disabled=!selected.size;
+    hideSelected.disabled=!ids.some(id=>!hiddenSlides.has(id));
+    restoreSelected.disabled=!ids.some(id=>hiddenSlides.has(id));
+    createGroup.disabled=!ids.length||ids.some(id=>groupFor(id));
+    const group=groupFor(ids[0]);
+    leaveGroup.hidden=!group||ids.some(id=>groupFor(id)!==group);
+  }
+  function movingIds(row){
+    const group=rowGroups.get(row);
+    if(group)return group.ids;
+    const id=row.dataset.id;
+    const scope=groupFor(id);
+    return selected.has(id)?[...selected].filter(id=>groupFor(id)===scope):[id];
+  }
+  function moveAnchor(source,target,direction){
+    if(!target)return null;
+    const sourceScope=groupFor(source.dataset.id);
+    const targetScope=groupFor(target.dataset.id);
+    const targetGroup=rowGroups.get(target);
+    if(sourceScope)return !targetGroup&&sourceScope===targetScope?target:null;
+    const group=targetGroup||targetScope;
+    if(!group)return target;
+    if(group===rowGroups.get(source))return null;
+    const ids=slideIds(allSlides).filter(id=>group.ids.includes(id));
+    return direction<0?headerFor(group):rowFor(ids.at(-1));
+  }
+  function moveTarget(row,direction){
+    const moving=movingIds(row);
+    let candidate=direction<0?row.previousElementSibling:row.nextElementSibling;
+    while(candidate){
+      const anchor=moveAnchor(row,candidate,direction);
+      if(anchor&&!moving.includes(anchor.dataset.id))return anchor;
+      candidate=direction<0?candidate.previousElementSibling:candidate.nextElementSibling;
+    }
+    return null;
+  }
+  function updateMoveButtons(){
+    if(!exportButton)return;
+    for(const row of list.children){
+      const [up,down]=row.querySelectorAll('.toc-move');
+      up.disabled=!moveTarget(row,-1);
+      down.disabled=!moveTarget(row,1);
+    }
+  }
+  function render(){
+    list.replaceChildren(...(exportButton?allSlides:orderedSlides).map((slide,index)=>{
+      const title=slideTitle(slide) || (index+1)+'장';
+      const id=slide.dataset.slideId;
+      const group=groupFor(id);
+      const hidden=hiddenInLesson(id);
+      const row=document.createElement('li');
+      row.dataset.id=id;
+      if(exportButton&&group)row.classList.add('toc-member');
+      if(exportButton){
+        const check=document.createElement('label');
+        check.className='toc-check';
+        const input=document.createElement('input');
+        input.type='checkbox';
+        input.setAttribute('aria-label',title+' 선택');
+        input.checked=selected.has(slide.dataset.slideId);
+        input.onchange=()=>{
+          if(input.checked)selected.add(slide.dataset.slideId);
+          else selected.delete(slide.dataset.slideId);
+          selectCount();
+          updateMoveButtons();
+        };
+        check.append(input);
+        row.append(check);
+        const grip=document.createElement('span');
+        grip.className='toc-grip';
+        grip.textContent='⠿';
+        grip.title=group?'그룹 안에서 이동':'장 이동';
+        grip.setAttribute('aria-hidden','true');
+        row.append(grip);
+      }
+      const jump=button('toc-jump','',(index+1)+'장 '+title);
+      const number=document.createElement('span');
+      number.className='toc-number';
+      number.textContent=String(index+1).padStart(2,'0');
+      const label=document.createElement('span');
+      label.className='toc-label';
+      label.textContent=title;
+      const preview=document.createElement('div');
+      preview.className='toc-thumb';
+      preview.dataset.preview=id;
+      preview.setAttribute('aria-hidden','true');
+      preview.inert=true;
+      jump.append(number,label);
+      if(hidden){
+        const tag=document.createElement('span');
+        tag.className='toc-current';
+        tag.textContent=hiddenSlides.has(id)?'숨김':'그룹 꺼짐';
+        label.append(tag);
+        jump.disabled=true;
+      }
+      if(slide===orderedSlides[i]){
+        jump.setAttribute('aria-current','step');
+        const current=document.createElement('span');
+        current.className='toc-current';
+        current.textContent='현재 장';
+        label.append(current);
+      }
+      jump.onclick=()=>{if(!hidden&&slide!==orderedSlides[i])show(orderedSlides.indexOf(slide));dialog.close()};
+      const main=document.createElement('div');
+      main.className='toc-main';
+      main.append(preview,jump);
+      row.append(main);
+      if(exportButton){
+        const controls=document.createElement('div');
+        controls.className='toc-controls';
+        for(const [direction,symbol,label] of [[-1,'↑','위'],[1,'↓','아래']]){
+          const move=button('toc-move',symbol,title+(group?' 그룹 안에서 ':' ')+label+'로 이동');
+          move.onclick=()=>reorder(row,moveTarget(row,direction),direction,true);
+          controls.append(move);
+        }
+        const label=hiddenSlides.has(id)?'다시 표시':'숨기기';
+        const buttonEl=button('toc-visibility',label,title+' '+label);
+        buttonEl.onclick=()=>visibility([id],!hiddenSlides.has(id),id);
+        controls.append(buttonEl);
+        row.append(controls);
+      }
+      return row;
+    }));
+    if(exportButton){
+      for(const group of slideGroups){
+        const members=[...list.children].filter(row=>group.ids.includes(row.dataset.id));
+        members[0].before(renderGroup(group));
+        members.at(-1).classList.add('toc-member-last');
+      }
+    }
+    selectCount();
+    updateMoveButtons();
+    if(dialog.open)observeThumbnails();
+  }
+  if(clear)clear.onclick=()=>{
+    selected.clear();
+    list.querySelectorAll('input:checked').forEach(input=>input.checked=false);
+    selectCount();
+    updateMoveButtons();
+    rowFor(orderedSlides[i].dataset.slideId)?.querySelector('.toc-jump').focus();
+  };
+  function activeState(){
+    const slide=orderedSlides[i];
+    return {active:slide.dataset.slideId};
+  }
+
+  function syncPresentation(state){
+    const active=slidesById.get(state.active);
+    orderedSlides.splice(0,orderedSlides.length,...allSlides.filter(slide=>!hiddenInLesson(slide.dataset.slideId)));
+    const target=visibleTarget(active);
+    const position=orderedSlides.indexOf(target);
+    if(target===active){i=position;updatePosition();}
+    else show(position);
+  }
+  function lastVisibleWarning(){
+    say('발표할 장을 한 장 이상 남겨 주세요.',retry&&!retry.hidden);
+  }
+  function visibility(ids,hide,focusId){
+    if(!ids.length)return;
+    if(hide&&orderedSlides.every(slide=>ids.includes(slide.dataset.slideId))){
+      lastVisibleWarning();
+      return;
+    }
+    const state=activeState();
+    for(const id of ids){if(hide)hiddenSlides.add(id);else hiddenSlides.delete(id);}
+    syncPresentation(state);
+    persist();
+    render();
+    if(focusId){
+      const row=[...list.children].find(el=>el.dataset.id===focusId);
+      row?.querySelector('.toc-visibility')?.focus({preventScroll:true});
+    }else (hide?restoreSelected:hideSelected)?.focus({preventScroll:true});
+  }
+  if(hideSelected)hideSelected.onclick=()=>visibility([...selected].filter(id=>!hiddenSlides.has(id)),true);
+  if(restoreSelected)restoreSelected.onclick=()=>visibility([...selected].filter(id=>hiddenSlides.has(id)),false);
+  function commitLayout(state,findRow,focusSelector){
+    syncPresentation(state);
+    persist();
+    render();
+    const row=findRow?.();
+    if(!row)return;
+    const focus=row.querySelector(focusSelector||'.toc-group-toggle')||row;
+    focus.focus({preventScroll:true});
+    row.scrollIntoView({block:'nearest'});
+  }
+  function reorder(source,target,direction,focus=false){
+    if(!target)return;
+    const group=rowGroups.get(source), id=source.dataset.id;
+    const moving=new Set(movingIds(source));
+    const targetGroup=rowGroups.get(target);
+    const targetId=targetGroup
+      ? slideIds(allSlides).find(id=>targetGroup.ids.includes(id)) : target.dataset.id;
+    if(moving.has(targetId))return;
+    const block=allSlides.filter(slide=>moving.has(slide.dataset.slideId));
+    const remaining=allSlides.filter(slide=>!moving.has(slide.dataset.slideId));
+    const insert=remaining.indexOf(slidesById.get(targetId))+(direction>0?1:0);
+    remaining.splice(insert,0,...block);
+    const state=activeState();
+    allSlides.splice(0,allSlides.length,...remaining);
+    syncPresentation(state);
+    persist();
+    render();
+    const row=group?headerFor(group):rowFor(id);
+    if(focus){
+      const moves=row.querySelectorAll('.toc-move');
+      const preferred=moves[direction<0?0:1];
+      const alternate=moves[direction<0?1:0];
+      (preferred.disabled?(alternate.disabled?row.querySelector('button:not(:disabled)'):alternate):preferred)?.focus({preventScroll:true});
+    }
+    row.scrollIntoView({block:'nearest'});
+  }
+  toggle.onclick=()=>{
+    render();
+    if(status)status.textContent=saveMessage;
+    dialog.showModal();
+    observeThumbnails();
+    toggle.setAttribute('aria-expanded','true');
+    rowFor(orderedSlides[i].dataset.slideId)?.scrollIntoView({block:'center'});
+    close.focus({preventScroll:true});
+  };
+  close.onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{
+    finishDrag(false);
+    if(nameForm){nameForm.hidden=true;namingGroup=null;}
+    thumbs?.disconnect();
+    list.replaceChildren();
+    toggle.setAttribute('aria-expanded','false');
+    toggle.focus({preventScroll:true});
+  });
+  dialog.addEventListener('keydown',e=>e.stopPropagation());
+  for(const event of ['touchstart','touchend'])dialog.addEventListener(event,e=>e.stopPropagation(),{passive:true});
+
+  function highlight(){
+    const bounds=list.getBoundingClientRect();
+    const y=Math.min(bounds.bottom-1,Math.max(bounds.top+1,drag.y));
+    const hovered=document.elementFromPoint(bounds.left+bounds.width/2,y)?.closest('#tocList li');
+    const direction=hovered?.offsetTop<drag.source.offsetTop?-1:1;
+    const row=drag.movingRows.includes(hovered)?null:moveAnchor(drag.source,hovered,direction);
+    if(row!==drag.target||direction!==drag.direction){
+      if(drag.target)delete drag.target.dataset.drop;
+      if(row)row.dataset.drop=direction<0?'before':'after';
+      drag.target=row;
+      drag.direction=direction;
+    }
+    return bounds;
+  }
+  function dragFrame(){
+    const bounds=highlight();
+    const edge=36;
+    if(drag.y<bounds.top+edge)list.scrollTop-=Math.min(14,bounds.top+edge-drag.y);
+    else if(drag.y>bounds.bottom-edge)list.scrollTop+=Math.min(14,drag.y-bounds.bottom+edge);
+    drag.frame=requestAnimationFrame(dragFrame);
+  }
+  function finishDrag(commit){
+    if(!drag)return;
+    const {pointer,source,target,direction,frame,movingRows}=drag;
+    drag=null;
+    cancelAnimationFrame(frame);
+    if(list.hasPointerCapture(pointer))list.releasePointerCapture(pointer);
+    list.classList.remove('toc-dragging');
+    movingRows.forEach(row=>row.classList.remove('toc-drag-source'));
+    if(target)delete target.dataset.drop;
+    if(commit&&target)reorder(source,target,direction);
+  }
+  list.addEventListener('pointerdown',e=>{
+    const grip=e.target.closest('.toc-grip');
+    if(!grip||e.button!==0||drag)return;
+    e.preventDefault();
+    const source=grip.closest('li');
+    const ids=movingIds(source);
+    const movingRows=[...list.children].filter(row=>row===source||ids.includes(row.dataset.id));
+    drag={pointer:e.pointerId,source,movingRows,target:null,direction:0,startY:e.clientY,y:e.clientY,frame:0};
+    list.setPointerCapture(e.pointerId);
+  });
+  list.addEventListener('pointermove',e=>{
+    if(!drag||e.pointerId!==drag.pointer)return;
+    drag.y=e.clientY;
+    if(!drag.frame&&Math.abs(drag.y-drag.startY)>=5){
+      list.classList.add('toc-dragging');
+      drag.movingRows.forEach(row=>row.classList.add('toc-drag-source'));
+      dragFrame();
+    }
+  });
+  list.addEventListener('pointerup',e=>{
+    if(!drag||e.pointerId!==drag.pointer)return;
+    const bounds=list.getBoundingClientRect();
+    drag.y=e.clientY;
+    if(drag.frame)highlight();
+    finishDrag(drag.frame&&e.clientX>=bounds.left&&e.clientX<=bounds.right);
+  });
+  for(const event of ['pointercancel','lostpointercapture']){
+    list.addEventListener(event,e=>{if(drag?.pointer===e.pointerId)finishDrag(false)});
+  }
+
+  if(exportButton)exportButton.onclick=()=>{
+    window.downloadLecture(document.title+' - 목차 수정본.html');
+    status.textContent='내려받은 HTML에 순서·숨김·그룹이 들어 있어요.';
+  };
+  document.addEventListener('deck:serialize',e=>{
+    const clone=e.detail;
+    clone.querySelectorAll('meta[name="deck-state-server"],meta[name="deck-file-revision"]').forEach(el=>el.remove());
+    clone.querySelector('#deckOrder').textContent=deckStateJSON({...deckStatePayload(false),...activeState()});
+    const notice=clone.querySelector('#deckSaveNotice');
+    if(notice){notice.hidden=true;notice.textContent='';}
+    clone.querySelector('#deckToc').removeAttribute('open');
+    clone.querySelector('#tocToggle').setAttribute('aria-expanded','false');
+    const clonedList=clone.querySelector('#tocList');
+    clonedList.replaceChildren();
+    clonedList.classList.remove('toc-dragging');
+    if(!clonedList.className)clonedList.removeAttribute('class');
+    const clonedStatus=clone.querySelector('#tocStatus');
+    if(clonedStatus){
+      clonedStatus.textContent=instructions;
+      clone.querySelector('#tocSelectionCount').textContent='0장 선택';
+      for(const id of ['tocClear','tocHideSelected','tocRestoreSelected','tocCreateGroup'])clone.querySelector('#'+id).disabled=true;
+      clone.querySelector('#tocRetry').hidden=true;
+      clone.querySelector('#tocLeaveGroup').hidden=true;
+      clone.querySelector('#tocNameForm').hidden=true;
+      clone.querySelector('#tocGroupName').value='';
+    }
+  });
 })();
 </script>
 </body>
