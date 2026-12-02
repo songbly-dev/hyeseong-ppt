@@ -518,14 +518,24 @@ html[data-palette="dreaming-star"] .term-window{--term-caret:#ffc928}
 
 #deckToc .toc-name-form:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line)}
 .toc-name-form input{flex:1;min-width:115px;min-height:34px;padding:4px 8px;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px}
-#tocList .toc-group{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 6px;margin-top:6px;
+#tocList .toc-group{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:3px 6px;margin-top:6px;
   padding:4px;border:1px solid var(--line);border-radius:8px 8px 0 0;background:var(--soft)}
 .toc-group-label{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0;padding-right:6px}
 .toc-group-label strong{overflow-wrap:anywhere}
 .toc-group-label span{font-size:12px;color:var(--muted);white-space:nowrap}
+#deckToc .toc-fold{display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:44px;padding:4px 8px;white-space:nowrap}
+.toc-fold-chevron{width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.toc-fold[aria-expanded="false"] .toc-fold-chevron{transform:rotate(-45deg)}
+#tocList .toc-group:has(.toc-fold[aria-expanded="false"]){border-radius:8px}
+#tocList .toc-member[hidden]{display:none}
 .toc-group-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
 #deckToc .toc-group-actions button,#deckToc .toc-name-form button{min-height:36px;padding:4px 7px}
 #deckToc .toc-group-actions .toc-move{width:34px;height:36px}
+@media(max-width:560px){
+  #deckToc .toc-group-actions button{min-height:44px}
+  #deckToc .toc-group-actions .toc-move{width:44px}
+}
 #deckToc .toc-group-toggle[aria-pressed="true"]{border-color:var(--ink)}
 #tocList .toc-member{border-inline:2px solid var(--line);padding-inline:2px}
 #tocList .toc-member-last{border-bottom:2px solid var(--line);margin-bottom:6px}
@@ -877,6 +887,14 @@ const copyBases=new Map(authoredSlides.map(slide=>[slide.dataset.slideId,slide.c
 const copyRecords=new Map();
 const newDeckId=prefix=>prefix+'-'+(globalThis.crypto?.randomUUID?.()||
   (Date.now().toString(36)+Math.random().toString(36).slice(2)));
+// Older layouts saved membership without a group ID. Give those groups a stable ID.
+function legacyGroupId(ids){
+  let hash=2166136261;
+  for(const char of JSON.stringify([...ids].sort())){
+    hash=Math.imul(hash^char.codePointAt(0),16777619);
+  }
+  return 'group-legacy-'+(hash>>>0).toString(16);
+}
 const copyIdPattern=/^copy-[a-z0-9-]{8,64}$/;
 function mergeAuthoredOrder(order,defaults=authoredIds){
   for(let index=0;index<defaults.length;index++){
@@ -1057,8 +1075,9 @@ for(const group of Array.isArray(orderState.groups)?orderState.groups:[]){
   const ids=slideIds(allSlides).filter(id=>group.ids.includes(id)&&!claimedSlides.has(id));
   if(!ids.length)continue;
   ids.forEach(id=>claimedSlides.add(id));
-  const id=typeof group.id==='string'&&/^group-[a-z0-9-]{8,64}$/.test(group.id)&&!groupIds.has(group.id)
-    ? group.id : newDeckId('group');
+  const preferredId=typeof group.id==='string'&&/^group-[a-z0-9-]{8,64}$/.test(group.id)
+    ? group.id : legacyGroupId(group.ids);
+  const id=groupIds.has(preferredId)?newDeckId('group'):preferredId;
   groupIds.add(id);
   slideGroups.push({id,name:group.name.trim().slice(0,60),ids,enabled:group.enabled!==false});
 }
@@ -2013,6 +2032,22 @@ document.addEventListener('click',async event=>{
   const nameForm=document.getElementById('tocNameForm');
   const nameInput=document.getElementById('tocGroupName');
   const selected=new Set();
+  const foldedKey=orderKey+':folded-groups';
+  const foldedGroups=new Set();
+  if(exportButton){
+    try{
+      const folded=JSON.parse(localStorage.getItem(foldedKey));
+      if(Array.isArray(folded)){
+        for(const group of slideGroups)if(folded.includes(group.id))foldedGroups.add(group.id);
+      }
+    }catch{}
+  }
+  function saveFoldedGroups(){
+    try{
+      if(foldedGroups.size)localStorage.setItem(foldedKey,JSON.stringify([...foldedGroups]));
+      else localStorage.removeItem(foldedKey);
+    }catch{}
+  }
   const rowGroups=new WeakMap();
   let namingGroup=null;
   let drag=null;
@@ -2163,7 +2198,7 @@ document.addEventListener('click',async event=>{
         if(!entry.isIntersecting)preview.replaceChildren();
       }
     },{root:list,rootMargin:'70px'});
-    list.querySelectorAll('.toc-thumb').forEach(preview=>thumbs.observe(preview));
+    list.querySelectorAll('li:not([hidden]) .toc-thumb').forEach(preview=>thumbs.observe(preview));
   }
   function button(className,text,label){
     const el=document.createElement('button');
@@ -2238,7 +2273,10 @@ document.addEventListener('click',async event=>{
     if(staying.length){
       allSlides.splice(allSlides.indexOf(members[0]),members.length,
         ...staying,...members.filter(slide=>leaving.has(slide.dataset.slideId)));
-    }else slideGroups.splice(slideGroups.indexOf(group),1);
+    }else{
+      slideGroups.splice(slideGroups.indexOf(group),1);
+      if(foldedGroups.delete(group.id))saveFoldedGroups();
+    }
     selected.clear();
     commitLayout(state,()=>rowFor(ids[0]),'.toc-visibility');
   }
@@ -2247,7 +2285,7 @@ document.addEventListener('click',async event=>{
     const group=groupFor(ids[0]);
     if(group&&ids.every(id=>groupFor(id)===group))removeFromGroup(group,ids);
   };
-  function renderGroup(group){
+  function renderGroup(group,members){
     const row=document.createElement('li');
     row.className='toc-group';
     row.tabIndex=-1;
@@ -2263,7 +2301,43 @@ document.addEventListener('click',async event=>{
     name.textContent=group.name;
     const count=document.createElement('span');
     count.textContent=group.ids.length+'장';
-    label.append(name,count);
+    const current=document.createElement('span');
+    current.textContent='현재 장 포함';
+    label.append(name,count,current);
+    const fold=button('toc-fold','');
+    const chevron=document.createElement('span');
+    chevron.className='toc-fold-chevron';
+    chevron.setAttribute('aria-hidden','true');
+    const foldText=document.createElement('span');
+    fold.append(chevron,foldText);
+    fold.setAttribute('aria-controls',members.map(member=>member.id).join(' '));
+    function updateFold(){
+      const folded=foldedGroups.has(group.id);
+      foldText.textContent=folded?'펼치기':'접기';
+      fold.setAttribute('aria-label',group.name+' 그룹 '+foldText.textContent);
+      fold.setAttribute('aria-expanded',String(!folded));
+      current.hidden=!folded||!group.ids.includes(orderedSlides[i].dataset.slideId);
+      for(const member of members)member.hidden=folded;
+    }
+    updateFold();
+    fold.onclick=()=>{
+      finishDrag(false);
+      if(!foldedGroups.delete(group.id)){
+        foldedGroups.add(group.id);
+        for(const member of members){
+          selected.delete(member.dataset.id);
+          member.querySelector('input').checked=false;
+          member.querySelector('.toc-thumb').replaceChildren();
+        }
+      }
+      saveFoldedGroups();
+      updateFold();
+      selectCount();
+      updateMoveButtons();
+      observeThumbnails();
+      fold.focus({preventScroll:true});
+      row.scrollIntoView({block:'nearest'});
+    };
     const actions=document.createElement('div');
     actions.className='toc-group-actions';
     for(const [direction,symbol,label] of [[-1,'↑','위'],[1,'↓','아래']]){
@@ -2293,7 +2367,7 @@ document.addEventListener('click',async event=>{
       commitLayout(state,()=>headerFor(result),'.toc-copy');
     };
     actions.append(toggleGroup,rename,copy,dissolve);
-    row.append(grip,label,actions);
+    row.append(grip,label,fold,actions);
     return row;
   }
   function selectCount(){
@@ -2323,6 +2397,7 @@ document.addEventListener('click',async event=>{
     const group=targetGroup||targetScope;
     if(!group)return target;
     if(group===rowGroups.get(source))return null;
+    if(foldedGroups.has(group.id))return headerFor(group);
     const ids=slideIds(allSlides).filter(id=>group.ids.includes(id));
     return direction<0?headerFor(group):rowFor(ids.at(-1));
   }
@@ -2352,7 +2427,10 @@ document.addEventListener('click',async event=>{
       const hidden=hiddenInLesson(id);
       const row=document.createElement('li');
       row.dataset.id=id;
-      if(exportButton&&group)row.classList.add('toc-member');
+      if(exportButton&&group){
+        row.classList.add('toc-member');
+        row.id='deck-toc-member-'+(index+1);
+      }
       if(exportButton){
         const check=document.createElement('label');
         check.className='toc-check';
@@ -2426,7 +2504,7 @@ document.addEventListener('click',async event=>{
     if(exportButton){
       for(const group of slideGroups){
         const members=[...list.children].filter(row=>group.ids.includes(row.dataset.id));
-        members[0].before(renderGroup(group));
+        members[0].before(renderGroup(group,members));
         members.at(-1).classList.add('toc-member-last');
       }
     }
@@ -2439,8 +2517,14 @@ document.addEventListener('click',async event=>{
     list.querySelectorAll('input:checked').forEach(input=>input.checked=false);
     selectCount();
     updateMoveButtons();
-    rowFor(orderedSlides[i].dataset.slideId)?.querySelector('.toc-jump').focus();
+    const row=currentTocRow();
+    row?.querySelector('.toc-jump,.toc-fold')?.focus();
   };
+  function currentTocRow(){
+    const id=orderedSlides[i].dataset.slideId;
+    const row=rowFor(id);
+    return row?.hidden?headerFor(groupFor(id)):row;
+  }
   function activeState(){
     const slide=orderedSlides[i];
     return {active:slide.dataset.slideId};
@@ -2490,8 +2574,8 @@ document.addEventListener('click',async event=>{
     const group=rowGroups.get(source), id=source.dataset.id;
     const moving=new Set(movingIds(source));
     const targetGroup=rowGroups.get(target);
-    const targetId=targetGroup
-      ? slideIds(allSlides).find(id=>targetGroup.ids.includes(id)) : target.dataset.id;
+    const targetMembers=targetGroup?slideIds(allSlides).filter(id=>targetGroup.ids.includes(id)):null;
+    const targetId=targetMembers?.at(direction<0?0:-1)??target.dataset.id;
     if(moving.has(targetId))return;
     const block=allSlides.filter(slide=>moving.has(slide.dataset.slideId));
     const remaining=allSlides.filter(slide=>!moving.has(slide.dataset.slideId));
@@ -2517,7 +2601,7 @@ document.addEventListener('click',async event=>{
     dialog.showModal();
     observeThumbnails();
     toggle.setAttribute('aria-expanded','true');
-    rowFor(orderedSlides[i].dataset.slideId)?.scrollIntoView({block:'center'});
+    currentTocRow()?.scrollIntoView({block:'center'});
     close.focus({preventScroll:true});
   };
   close.onclick=()=>dialog.close();
