@@ -134,7 +134,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 if b'meta[name="deck-state-server"]' in current:
                     if not file_revision:
                         raise deck_state.Conflict()
-                    # The PATCH endpoint owns order, visibility, and groups. A body edit
+                    # The PATCH endpoint owns layout and courses. A body edit
                     # must not replace them with a browser draft or stale values.
                     disk, _ = deck_state.state_block(current)
                     incoming, _ = deck_state.state_block(data)

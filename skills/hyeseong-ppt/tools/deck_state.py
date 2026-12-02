@@ -1,4 +1,4 @@
-"""Read and update the inert layout and copy descriptors in a single HTML deck."""
+"""Read and update the inert layout, course and copy descriptors in a single HTML deck."""
 import contextlib
 import ctypes
 import fcntl
@@ -16,9 +16,11 @@ import uuid
 
 
 STATE = re.compile(rb'(<script id="deckOrder" type="application/json">)([^<]*)(</script>)')
+COURSE_DEFAULTS = re.compile(rb'<script id="deckCourseDefaults" type="application/json">([^<]*)</script>')
 LIMIT = 512 * 1024
 COPY_ID = re.compile(r"copy-[a-z0-9-]{8,64}")
 GROUP_ID = re.compile(r"group-[a-z0-9-]{8,64}")
+COURSE_ID = re.compile(r"course-[a-z0-9-]{8,64}")
 INLINE_ASSET = re.compile(r"""data:[^"'<>&\s]+""")
 
 
@@ -184,9 +186,29 @@ def validate_copies(copies, sections, ids):
     return seen
 
 
+def validate_courses(courses, selected, group_ids):
+    if not isinstance(courses, list):
+        raise ValueError("invalid courses")
+    seen = set()
+    for course in courses:
+        if not isinstance(course, dict) or course.keys() != {"id", "name", "groups"}:
+            raise ValueError("invalid course fields")
+        ident, name, groups = course["id"], course["name"], course["groups"]
+        if (not isinstance(ident, str) or not COURSE_ID.fullmatch(ident) or ident in seen or
+                not isinstance(name, str) or not name.strip() or len(name) > 60 or
+                not isinstance(groups, list) or
+                any(not isinstance(group, str) or group not in group_ids for group in groups) or
+                len(set(groups)) != len(groups)):
+            raise ValueError("invalid course name or assignment")
+        seen.add(ident)
+    if selected is not None and (not isinstance(selected, str) or selected not in seen):
+        raise ValueError("invalid selected course")
+
+
 def patch(path, request):
     required = {"revision", "order", "hidden"}
-    if not isinstance(request, dict) or not required <= request.keys() <= required | {"groups", "copies"}:
+    optional = {"groups", "copies", "courses", "course", "active", "step"}
+    if not isinstance(request, dict) or not required <= request.keys() <= required | optional:
         raise ValueError("invalid request fields")
     base = request["revision"]
     if base is not None and (not isinstance(base, str) or not re.fullmatch(r"[0-9a-f]{32}", base)):
@@ -209,6 +231,26 @@ def patch(path, request):
             raise ValueError("invalid slide IDs or all slides hidden")
         groups = request.get("groups", state.get("groups", []))
         validate_groups(groups, order, hidden)
+        if "courses" in request or "course" in request or "courses" in state:
+            group_ids = {group["id"] for group in groups if "id" in group}
+            defaults = COURSE_DEFAULTS.search(data)
+            if defaults:
+                group_ids.update(group["id"] for group in json.loads(defaults[1]).get("groups", []))
+            courses = request.get("courses", state.get("courses", []))
+            selected = request.get("course", state.get("course"))
+            if "courses" not in request:
+                # An older editor may have ungrouped slides without sending assignments.
+                courses = [{**course, "groups": [group for group in course["groups"] if group in group_ids]}
+                           for course in courses]
+            validate_courses(courses, selected, group_ids)
+            state.update(courses=courses, course=selected)
+        if "active" in request:
+            active = request["active"]
+            step = request.get("step")
+            if ((active is not None and (not isinstance(active, str) or active not in ids)) or
+                    (step is not None and (not isinstance(step, str) or len(step) > 60))):
+                raise ValueError("invalid active slide")
+            state.update(active=active, step=step)
         if "groups" in request:
             state["groups"] = groups
         if "copies" in request:

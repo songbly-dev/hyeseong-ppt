@@ -584,6 +584,40 @@ html[data-palette="dreaming-star"] .term-window{--term-caret:#ffc928}
   #deckToc #tocList .toc-controls .toc-visibility{grid-column:3}
 }
 
+#deckCourse,#deckCourseName{
+  min-width:0;max-width:min(34vw,248px);margin-inline-start:12px;
+  font:600 13px/1.3 var(--sans,system-ui);color:var(--ink);
+}
+#deckCourse{
+  min-height:36px;padding:5px 8px;border:1px solid var(--line);
+  border-radius:8px;background:var(--paper);text-overflow:ellipsis;
+}
+@media(max-width:700px){
+  #deckCourse,#deckCourseName{order:2;max-width:100%;flex-basis:100%;margin-inline:0}
+}
+#deckCourseEmpty:not([hidden]){display:grid;place-content:center;text-align:center;color:var(--muted)}
+#deckToc .toc-top-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+#deckToc [hidden]{display:none}
+#courseTocHelp{padding-bottom:8px}
+#deckToc .toc-course-heading{
+  display:block;padding:12px 4px 3px;font-weight:700;color:var(--muted);
+}
+#tocCourses{flex:1;min-height:0;overflow:auto;padding:14px 16px}
+#tocCourses h3{margin:0 0 10px;font-size:17px}
+#tocCourses p,#tocCourses label{font-size:13px;line-height:1.45;color:var(--muted)}
+#tocCourses label{display:block;margin-top:16px;margin-bottom:4px}
+#tocCourses #courseNote{padding:8px;border:1px solid var(--line);border-radius:8px}
+#tocCourses form,#tocCourses li{display:flex;align-items:center;gap:6px}
+#tocCourses :is(select,input){flex:1;min-width:0;max-width:100%;padding:6px 7px;
+  color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;font:inherit}
+#tocCourses :is(button,select,input){min-height:40px}
+#tocCourses button{flex:none;padding:4px 8px}
+#courseToManage{width:100%}
+#courseAssignments{margin:10px 0;padding:0;list-style:none}
+#tocCourses li{min-height:44px;padding:4px 0;border-bottom:1px solid var(--line)}
+#tocCourses li span{flex:1;min-width:0;overflow-wrap:anywhere}
+@media print{#deckCourse{display:none}}
+
 @media print{#tocToggle,#deckToc[open]{display:none}}
 </style>
 </head>
@@ -596,6 +630,8 @@ html[data-palette="dreaming-star"] .term-window{--term-caret:#ffc928}
   <span class="deck-select"><select id="deckPalette" aria-label="색상 테마" title="색상 테마"><option value="native">에어비앤비</option><option value="dreaming-star">상상별연구소</option></select></span>
   <span class="deck-select"><select id="deckTheme" aria-label="화면 모드" title="화면 모드"><option value="auto">기기 설정</option><option value="dark">다크 모드</option><option value="light">라이트 모드</option></select></span>
 </div>
+  <select id="deckCourse" aria-label="현재 강좌" data-editor></select>
+  <span id="deckCourseName" hidden></span>
   <button type="button" id="tocToggle" aria-controls="deckToc" aria-expanded="false">목차</button>
   <div class="count"><span id="current">01</span> / <span id="total">09</span></div>
 </header>
@@ -848,6 +884,7 @@ html[data-palette="dreaming-star"] .term-window{--term-caret:#ffc928}
   </div>
 </section>
 
+<p id="deckCourseEmpty" role="status" hidden>강좌에 표시할 장이 없어요. 목차의 강좌 관리에서 그룹을 배정하거나 전체 강의를 선택하세요.</p>
 <footer>
   <div class="progress"><i id="bar"></i></div>
   <div class="tools" data-editor>
@@ -876,7 +913,10 @@ html[data-palette="dreaming-star"] .term-window{--term-caret:#ffc928}
 <dialog id="deckToc" aria-labelledby="tocTitle">
   <div class="toc-top">
     <h2 id="tocTitle">목차</h2>
-    <button id="tocClose" type="button">닫기</button>
+    <div class="toc-top-actions">
+      <button id="courseManage" type="button" aria-controls="tocCourses" aria-expanded="false" data-editor>강좌 관리</button>
+      <button id="tocClose" type="button">닫기</button>
+    </div>
   </div>
   <p class="toc-help" data-editor>손잡이·↑↓로 옮겨요. 그룹 손잡이는 전체를 옮겨요. 여러 장을 체크하면 같은 그룹 안이나 그룹 밖에서 함께 옮길 수 있어요.</p>
   <div class="toc-selection" data-editor>
@@ -892,11 +932,29 @@ html[data-palette="dreaming-star"] .term-window{--term-caret:#ffc928}
     <button type="submit">이름 저장</button>
     <button type="button">취소</button>
   </form>
+  <p id="courseTocHelp" class="toc-help" data-editor hidden>배정된 그룹은 전체 강의의 수업 표시 설정과 관계없이 보여요. 개별 장 숨김은 전체 강의에서 바꿀 수 있어요.</p>
+  <section id="tocCourses" aria-labelledby="tocCoursesTitle" data-editor hidden>
+    <h3 id="tocCoursesTitle">강좌 구성</h3>
+    <form id="courseCreate">
+      <input id="courseName" aria-label="새 강좌 이름" placeholder="새 강좌 이름" maxlength="60" required>
+      <button type="submit">강좌 추가</button>
+    </form>
+    <label for="courseToManage">편집할 강좌</label>
+    <select id="courseToManage"></select>
+    <p id="courseHelp">같은 그룹을 여러 강좌에 배정할 수 있어요. 순서는 이 강좌에만 적용돼요.</p>
+    <p id="courseNote" hidden></p>
+    <ol id="courseAssignments"></ol>
+    <form id="courseAssign">
+      <select id="courseAvailable" aria-label="배정할 그룹"></select>
+      <button type="submit">그룹 배정</button>
+    </form>
+  </section>
   <ol id="tocList" role="list"></ol>
   <div class="toc-bottom" data-editor>
-    <span id="tocStatus" role="status" aria-live="polite">순서·숨김·그룹은 이 브라우저에 저장돼요.</span>
+    <span id="tocStatus" role="status" aria-live="polite">순서·숨김·그룹·강좌는 이 브라우저에 저장돼요.</span>
     <div class="toc-save-actions">
       <button id="tocRetry" type="button" hidden>원본에 저장</button>
+      <button id="coursePresentation" type="button" hidden>발표용 HTML</button>
       <button id="tocExport" type="button">HTML 내려받기</button>
     </div>
   </div>
@@ -1091,7 +1149,7 @@ function currentOrder(saved,records=new Map()){
   return mergeAuthoredOrder([...saved]);
 }
 const embeddedCopies=readCopies(embeddedState);
-const embeddedOrder=currentOrder(embeddedState.order,embeddedCopies)||authoredIds;
+const embeddedOrder=embeddedState.presentation?authoredIds:currentOrder(embeddedState.order,embeddedCopies)||authoredIds;
 const serverMode=document.querySelector('meta[name="deck-state-server"]')?.content;
 const pendingKey=orderKey+':pending';
 const initialRevision=embeddedState.revision??null;
@@ -1106,7 +1164,7 @@ try{
   const base=currentOrder(draft?.base,embeddedCopies), order=currentOrder(draft?.order,draftCopies);
   if(document.getElementById('tocExport') && order && (draft.revision??null)===initialRevision &&
       JSON.stringify(base)===JSON.stringify(embeddedOrder)){
-    orderState={...draft,order};
+    orderState={...draft,courses:draft.courses??embeddedState.courses,order};
     chosenCopies=draftCopies;
     restoredDraft=!!serverMode;
   }else if(pending)staleDraft=true;
@@ -1144,17 +1202,78 @@ allSlides.splice(0,allSlides.length,...groupedOrder);
 if(allSlides.every(slide=>hiddenInLesson(slide.dataset.slideId))){
   slideGroups.forEach(group=>group.enabled=true);
 }
-const orderedSlides=allSlides.filter(slide=>!hiddenInLesson(slide.dataset.slideId));
-function deckStatePayload(includeCopies=true){
+// Authored course groups can reference existing slides without moving them in the full deck.
+const courseDefaults=JSON.parse(document.getElementById('deckCourseDefaults')?.textContent||'{}');
+const courseIdPattern=/^course-[a-z0-9-]{8,64}$/;
+const courseGroups=()=>[...(courseDefaults.groups||[]),...slideGroups];
+const courses=[];
+const knownCourseIds=new Set();
+for(const course of orderState.courses??courseDefaults.courses??[]){
+  if(typeof course?.id!=='string'||!courseIdPattern.test(course.id)||knownCourseIds.has(course.id)||
+    typeof course.name!=='string'||!course.name.trim()||!Array.isArray(course.groups))continue;
+  knownCourseIds.add(course.id);
+  courses.push({id:course.id,name:course.name.trim().slice(0,60),
+    groups:[...new Set(course.groups)].filter(id=>courseGroups().some(group=>group.id===id))});
+}
+const courseFor=id=>courses.find(course=>course.id===id);
+let currentCourse=orderState.presentation?null:courseFor(orderState.course)||null;
+const fullPresentation=()=>allSlides.filter(slide=>!hiddenInLesson(slide.dataset.slideId));
+function courseGroupMembers(group){
+  if(!group)return [];
+  return slideGroups.includes(group) ? slideIds(allSlides).filter(id=>group.ids.includes(id)) : group.ids;
+}
+function coursePresentation(course){
+  if(!course)return fullPresentation();
+  const groups=courseGroups();
+  return [...new Set(course.groups.flatMap(id=>courseGroupMembers(groups.find(group=>group.id===id))))]
+    .filter(id=>slidesById.has(id)&&!hiddenSlides.has(id)).map(id=>slidesById.get(id));
+}
+const orderedSlides=[];
+const coursePicker=document.getElementById('deckCourse');
+const courseBadge=document.getElementById('deckCourseName');
+const courseEmpty=document.getElementById('deckCourseEmpty');
+function updateCoursePicker(){
+  if(!coursePicker){
+    if(courseBadge&&embeddedState.presentation){
+      courseBadge.textContent=embeddedState.presentation;
+      courseBadge.hidden=false;
+    }
+    return;
+  }
+  coursePicker.replaceChildren(new Option('전체 강의',''),...courses.map(course=>new Option(course.name,course.id)));
+  coursePicker.value=currentCourse?.id||'';
+  coursePicker.title=coursePicker.selectedOptions[0].text;
+}
+function updateCourseSlides(){
+  orderedSlides.splice(0,orderedSlides.length,...coursePresentation(currentCourse));
+}
+function presentationState(doc){
+  if(!currentCourse)return null;
+  const deck=doc.querySelector('.deck');
+  const footer=deck.querySelector('footer');
+  const selected=new Set(slideIds(orderedSlides));
+  const sections=new Map();
+  deck.querySelectorAll(':scope > .slide').forEach(slide=>{
+    if(selected.has(slide.dataset.slideId)){
+      sections.set(slide.dataset.slideId,slide);
+      delete slide.dataset.cloneSource;
+    }else slide.remove();
+  });
+  for(const slide of orderedSlides)deck.insertBefore(sections.get(slide.dataset.slideId),footer);
+  doc.querySelector('#deckCourseDefaults')?.remove();
+  return {presentation:currentCourse.name};
+}
+function deckStatePayload(includeCopies=true,includeCourses=true){
   const order=slideIds(allSlides);
   return {order,hidden:[...hiddenSlides],groups:slideGroups.map(group=>({
     id:group.id,name:group.name,ids:order.filter(id=>group.ids.includes(id)),enabled:group.enabled
-  })),...(includeCopies&&copyRecords.size?{copies:[...copyRecords.values()]}:{})};
+  })),...(includeCourses?{courses,course:currentCourse?.id??null}:{}),...(includeCopies&&copyRecords.size?{copies:[...copyRecords.values()]}:{})};
 }
 function deckStateJSON(state){
   return JSON.stringify(state).replace(/</g,'\\u003c');
 }
 function visibleTarget(slide){
+  if(currentCourse)return orderedSlides.includes(slide)?slide:orderedSlides[0];
   const index=allSlides.indexOf(slide);
   if(index<0)return undefined;
   return allSlides.slice(index).find(item=>orderedSlides.includes(item)) ||
@@ -1169,37 +1288,35 @@ window.deckWrite=operation=>{
   return write;
 };
 function show(x){
-  if(!orderedSlides.length)return;
   i=Math.max(0,Math.min(orderedSlides.length-1,x));
   const activeSlide=orderedSlides[i];
   s.forEach(slide=>slide.classList.toggle('active',slide===activeSlide));
   updatePosition();
-  activeSlide.scrollTop=0;                            /* 모바일에서 스크롤한 장을 넘기면 맨 위부터 */
+  if(activeSlide)activeSlide.scrollTop=0;                            /* 모바일에서 스크롤한 장을 넘기면 맨 위부터 */
 }
 function updatePosition(){
-  const last=i===orderedSlides.length-1;
+  const last=orderedSlides.length>0&&i===orderedSlides.length-1;
+  courseEmpty.hidden=!currentCourse||orderedSlides.length>0;
   t.textContent=String(orderedSlides.length).padStart(2,'0');
-  c.textContent=String(i+1).padStart(2,'0');
-  b.style.width=((i+1)/orderedSlides.length*100)+'%';
-  p.disabled=i===0; n.disabled=last;
+  c.textContent=String(orderedSlides.length?i+1:0).padStart(2,'0');
+  b.style.width=(orderedSlides.length?(i+1)/orderedSlides.length*100:0)+'%';
+  p.disabled=!orderedSlides.length||i===0; n.disabled=!orderedSlides.length||last;
   document.dispatchEvent(new CustomEvent('deck:slide',{detail:{i,last}}));
 }
 p.onclick=()=>show(i-1); n.onclick=()=>show(i+1);
 addEventListener('keydown',e=>{
-  if(e.target.isContentEditable || e.target.closest('a,button,input,select,textarea,dialog') && e.key===' ')return;
+  if(e.target.isContentEditable||e.target.closest('input,select,textarea,dialog')||e.target.closest('a,button')&&e.key===' ')return;
   if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();show(i+1)}
   if(['ArrowLeft','PageUp'].includes(e.key))show(i-1);
 });
 const slideParams=new URLSearchParams(location.search);
 const startSlide=Number(slideParams.get('slide'));
 const startById=slidesById.get(slideParams.get('id'));
-if(orderedSlides.length){
-  if(startById)show(orderedSlides.indexOf(visibleTarget(startById)));
-  else if(Number.isInteger(startSlide)&&startSlide>=1&&startSlide<=s.length)show(orderedSlides.indexOf(visibleTarget(s[startSlide-1])));
-  else show(orderedSlides.indexOf(visibleTarget(slidesById.get(orderState.active))));
-}else{
-  p.disabled=n.disabled=document.getElementById('tocToggle').disabled=true;
-}
+const numberedSlide=Number.isInteger(startSlide)&&startSlide>=1 ? s[startSlide-1] : undefined;
+if(!embeddedState.presentation&&(startById||numberedSlide))currentCourse=null;
+updateCoursePicker();
+updateCourseSlides();
+show(orderedSlides.indexOf(visibleTarget(startById||numberedSlide||slidesById.get(orderState.active))));
 
 /* 모바일 스와이프 — 좌우로 밀면 장이 넘어간다. 세로 스크롤·짧은 탭·편집 중에는 동작하지 않는다 */
 (function(){
@@ -1626,7 +1743,9 @@ addEventListener('keydown',e=>{
     if(on)mode(false);
     const d=new DOMParser().parseFromString(html(),'text/html');
     d.querySelectorAll('[data-editor]').forEach(e=>e.remove());
-    d.querySelector('#deckOrder').textContent=deckStateJSON({...deckStatePayload()});
+    if(!currentCourse)d.querySelector('#deckCourseDefaults')?.remove();
+    d.querySelector('#deckOrder').textContent=deckStateJSON(presentationState(d)||
+      {...deckStatePayload(false,false)});
     const text='<!doctype html>\n'+d.documentElement.outerHTML,
           name=FILE.replace(/\.html?$/i,'')+'-발표용.html';
     try{
@@ -2069,7 +2188,7 @@ document.addEventListener('click',async event=>{
   const list=document.getElementById('tocList');
   const status=document.getElementById('tocStatus');
   const exportButton=document.getElementById('tocExport');
-  const instructions='순서·숨김·그룹은 이 브라우저에 저장돼요. 다른 기기에서 열려면 HTML을 내려받으세요.';
+  const instructions='순서·숨김·그룹·강좌는 이 브라우저에 저장돼요. 다른 기기에서 열려면 HTML을 내려받으세요.';
   const retry=document.getElementById('tocRetry');
   const outsideStatus=document.getElementById('deckSaveNotice');
   const hideSelected=document.getElementById('tocHideSelected');
@@ -2081,6 +2200,115 @@ document.addEventListener('click',async event=>{
   const nameForm=document.getElementById('tocNameForm');
   const nameInput=document.getElementById('tocGroupName');
   const selected=new Set();
+  const manageButton=document.getElementById('courseManage');
+  const coursePanel=document.getElementById('tocCourses');
+  const managePicker=document.getElementById('courseToManage');
+  const availablePicker=document.getElementById('courseAvailable');
+  const assignForm=document.getElementById('courseAssign');
+  const assignments=document.getElementById('courseAssignments');
+  const courseNote=document.getElementById('courseNote');
+  const courseHelp=document.getElementById('courseTocHelp');
+  const finalButton=document.getElementById('coursePresentation');
+  const editorHelp=dialog.querySelector('.toc-help');
+  const selection=dialog.querySelector('.toc-selection');
+  let managedCourse=null;
+
+  function chooseCourse(course){
+    const state=activeState();
+    currentCourse=course;
+    updateCoursePicker();
+    updateCourseSlides();
+    const index=orderedSlides.indexOf(slidesById.get(state.active));
+    show(index);
+    persist();
+  }
+  if(coursePicker)coursePicker.onchange=()=>chooseCourse(courseFor(coursePicker.value)||null);
+  if(finalButton)finalButton.onclick=()=>document.getElementById('final').click();
+
+  function renderCourses(){
+    const course=managedCourse;
+    managePicker.replaceChildren(...courses.map(item=>new Option(item.name,item.id)));
+    managePicker.value=course?.id||'';
+    managePicker.hidden=managePicker.labels[0].hidden=!course;
+    document.getElementById('courseHelp').hidden=!course;
+    courseNote.textContent=courseDefaults.notes?.[course?.id]||'';
+    courseNote.hidden=!courseNote.textContent;
+    const groups=courseGroups();
+    const groupById=new Map(groups.map(group=>[group.id,group]));
+    assignments.replaceChildren(...(course?.groups||[]).map((id,index)=>{
+      const group=groupById.get(id);
+      const row=document.createElement('li');
+      const label=document.createElement('span');
+      label.textContent=group.name;
+      row.append(label);
+      for(const [direction,text,hint] of [[-1,'↑','위로 이동'],[1,'↓','아래로 이동'],[0,'해제','배정 해제']]){
+        const control=button('',text,group.name+' '+hint);
+        control.disabled=direction!==0&&!course.groups[index+direction];
+        control.onclick=()=>{
+          course.groups.splice(index,1);
+          if(direction)course.groups.splice(index+direction,0,id);
+          saveAssignments(course);
+          if(direction){
+            const controls=assignments.children[index+direction].querySelectorAll('button');
+            const preferred=controls[direction<0?0:1];
+            (preferred.disabled?controls[direction<0?1:0]:preferred).focus();
+          }else (availablePicker.disabled?managePicker:availablePicker).focus();
+        };
+        row.append(control);
+      }
+      return row;
+    }));
+    const available=groups.filter(group=>!course?.groups.includes(group.id));
+    availablePicker.replaceChildren(...available.map(group=>new Option(group.name,group.id)));
+    if(!available.length)availablePicker.add(new Option(groups.length?'배정할 그룹이 모두 추가됐어요':'전체 강의 목차에서 그룹을 만들어 주세요',''));
+    assignForm.hidden=!course;
+    availablePicker.disabled=assignForm.querySelector('button').disabled=!available.length;
+  }
+  function saveAssignments(course){
+    if(course===currentCourse)syncPresentation(activeState());
+    persist();
+    renderCourses();
+  }
+  if(coursePanel){
+    manageButton.onclick=()=>{
+      if(coursePanel.hidden){
+        managedCourse=currentCourse||courses[0]||null;
+        selected.clear();
+        coursePanel.hidden=false;
+        renderCourses();
+        render();
+        document.getElementById('courseName').focus();
+      }else{
+        coursePanel.hidden=true;
+        render();
+        manageButton.focus();
+      }
+    };
+    managePicker.onchange=()=>{
+      managedCourse=courseFor(managePicker.value);
+      renderCourses();
+    };
+    document.getElementById('courseCreate').onsubmit=event=>{
+      event.preventDefault();
+      const input=document.getElementById('courseName');
+      const name=input.value.trim();
+      if(!name){input.value='';input.reportValidity();return;}
+      managedCourse={id:newDeckId('course'),name,groups:[]};
+      courses.push(managedCourse);
+      input.value='';
+      chooseCourse(managedCourse);
+      renderCourses();
+      render();
+      (availablePicker.disabled?managePicker:availablePicker).focus();
+    };
+    assignForm.onsubmit=event=>{
+      event.preventDefault();
+      if(!managedCourse||!availablePicker.value)return;
+      managedCourse.groups.push(availablePicker.value);
+      saveAssignments(managedCourse);
+      (availablePicker.disabled?managePicker:availablePicker).focus();
+    };
+  }
   const foldedKey=orderKey+':folded-groups';
   const foldedGroups=new Set();
   if(exportButton){
@@ -2125,7 +2353,7 @@ document.addEventListener('click',async event=>{
   if(serverMode&&exportButton){
     capability.then(access=>{
       if(requested)return;
-      if(serverMode==='cloud'&&copyRecords.size)return say(instructions);
+      if(serverMode==='cloud'&&(copyRecords.size||courses.length))return say(instructions);
       if(staleDraft)say('원본이 바뀌어 이전 탭의 미저장 순서를 적용하지 않았어요.');
       else if(access==='ready'&&restoredDraft)say('이 브라우저의 미저장 배치예요. 적용하면 원본에 저장돼요.',true);
       else if(access==='ready')say(targetLabel+'에 자동 저장돼요.');
@@ -2138,7 +2366,7 @@ document.addEventListener('click',async event=>{
   }
   function persist(){
     const draft={base:confirmedOrder,revision,...deckStatePayload(),...activeState()};
-    if(!serverMode||serverMode==='cloud'&&copyRecords.size){
+    if(!serverMode||serverMode==='cloud'&&(copyRecords.size||courses.length)){
       try{
         localStorage.setItem(orderKey,JSON.stringify(draft));
         say('이 브라우저에 저장했어요. 다른 기기에서 열려면 HTML을 내려받으세요.');
@@ -2167,7 +2395,7 @@ document.addEventListener('click',async event=>{
       if(access!=='ready')throw new Error('offline');
       while(saved<requested){
         const sent=requested;
-        const payload={revision,...deckStatePayload()};
+        const payload={revision,...deckStatePayload(true,serverMode!=='cloud'),...(serverMode==='local'?activeState():{})};
         if(serverMode==='cloud')payload.groups=payload.groups.map(({id,...group})=>group);
         const response=await window.deckWrite(async()=>{
           const result=await fetch(endpoint,{method:'PATCH',mode:'same-origin',redirect:'error',cache:'no-store',
@@ -2324,6 +2552,7 @@ document.addEventListener('click',async event=>{
         ...staying,...members.filter(slide=>leaving.has(slide.dataset.slideId)));
     }else{
       slideGroups.splice(slideGroups.indexOf(group),1);
+      for(const course of courses)course.groups=course.groups.filter(id=>id!==group.id);
       if(foldedGroups.delete(group.id))saveFoldedGroups();
     }
     selected.clear();
@@ -2461,7 +2690,7 @@ document.addEventListener('click',async event=>{
     return null;
   }
   function updateMoveButtons(){
-    if(!exportButton)return;
+    if(!exportButton||currentCourse)return;
     for(const row of list.children){
       const [up,down]=row.querySelectorAll('.toc-move');
       up.disabled=!moveTarget(row,-1);
@@ -2469,18 +2698,29 @@ document.addEventListener('click',async event=>{
     }
   }
   function render(){
-    list.replaceChildren(...(exportButton?allSlides:orderedSlides).map((slide,index)=>{
+    const managing=coursePanel&&!coursePanel.hidden;
+    const editingLayout=exportButton&&!currentCourse&&!managing;
+    if(manageButton){
+      manageButton.textContent=managing?'목차 보기':'강좌 관리';
+      manageButton.setAttribute('aria-expanded',String(!!managing));
+      editorHelp.hidden=selection.hidden=!editingLayout;
+      courseHelp.hidden=!currentCourse||!!managing;
+      finalButton.hidden=!currentCourse||!orderedSlides.length||!!managing;
+    }
+    list.hidden=!!managing;
+    if(managing){list.replaceChildren();return;}
+    list.replaceChildren(...(editingLayout?allSlides:orderedSlides).map((slide,index)=>{
       const title=slideTitle(slide) || (index+1)+'장';
       const id=slide.dataset.slideId;
       const group=groupFor(id);
-      const hidden=hiddenInLesson(id);
+      const hidden=editingLayout&&hiddenInLesson(id);
       const row=document.createElement('li');
       row.dataset.id=id;
-      if(exportButton&&group){
+      if(editingLayout&&group){
         row.classList.add('toc-member');
         row.id='deck-toc-member-'+(index+1);
       }
-      if(exportButton){
+      if(editingLayout){
         const check=document.createElement('label');
         check.className='toc-check';
         const input=document.createElement('input');
@@ -2534,7 +2774,7 @@ document.addEventListener('click',async event=>{
       main.className='toc-main';
       main.append(preview,jump);
       row.append(main);
-      if(exportButton){
+      if(editingLayout){
         const controls=document.createElement('div');
         controls.className='toc-controls';
         for(const [direction,symbol,label] of [[-1,'↑','위'],[1,'↓','아래']]){
@@ -2550,11 +2790,25 @@ document.addEventListener('click',async event=>{
       }
       return row;
     }));
-    if(exportButton){
+    if(editingLayout){
       for(const group of slideGroups){
         const members=[...list.children].filter(row=>group.ids.includes(row.dataset.id));
         members[0].before(renderGroup(group,members));
         members.at(-1).classList.add('toc-member-last');
+      }
+    }
+    if(currentCourse){
+      const labeled=new Set();
+      for(const id of currentCourse.groups){
+        const group=courseGroups().find(group=>group.id===id);
+        const members=courseGroupMembers(group).filter(id=>!labeled.has(id)&&!hiddenSlides.has(id)&&slidesById.has(id));
+        members.forEach(id=>labeled.add(id));
+        const first=rowFor(members[0]);
+        if(!first)continue;
+        const heading=document.createElement('li');
+        heading.className='toc-course-heading';
+        heading.textContent=group.name;
+        first.before(heading);
       }
     }
     selectCount();
@@ -2570,21 +2824,22 @@ document.addEventListener('click',async event=>{
     row?.querySelector('.toc-jump,.toc-fold')?.focus();
   };
   function currentTocRow(){
-    const id=orderedSlides[i].dataset.slideId;
+    const id=orderedSlides[i]?.dataset.slideId;
+    if(!id)return;
     const row=rowFor(id);
     return row?.hidden?headerFor(groupFor(id)):row;
   }
   function activeState(){
     const slide=orderedSlides[i];
-    return {active:slide.dataset.slideId};
+    return {active:slide?.dataset.slideId??null};
   }
 
   function syncPresentation(state){
     const active=slidesById.get(state.active);
-    orderedSlides.splice(0,orderedSlides.length,...allSlides.filter(slide=>!hiddenInLesson(slide.dataset.slideId)));
+    updateCourseSlides();
     const target=visibleTarget(active);
     const position=orderedSlides.indexOf(target);
-    if(target===active){i=position;updatePosition();}
+    if(target&&target===active){i=position;updatePosition();}
     else show(position);
   }
   function lastVisibleWarning(){
@@ -2645,6 +2900,7 @@ document.addEventListener('click',async event=>{
     row.scrollIntoView({block:'nearest'});
   }
   toggle.onclick=()=>{
+    if(coursePanel)coursePanel.hidden=true;
     render();
     if(status)status.textContent=saveMessage;
     dialog.showModal();
@@ -2729,7 +2985,7 @@ document.addEventListener('click',async event=>{
 
   if(exportButton)exportButton.onclick=()=>{
     window.downloadLecture(document.title+' - 목차 수정본.html');
-    status.textContent='내려받은 HTML에 순서·숨김·그룹이 들어 있어요.';
+    status.textContent='내려받은 HTML에 순서·숨김·그룹·강좌가 들어 있어요.';
   };
   document.addEventListener('deck:serialize',e=>{
     const clone=e.detail;
@@ -2752,6 +3008,13 @@ document.addEventListener('click',async event=>{
       clone.querySelector('#tocLeaveGroup').hidden=true;
       clone.querySelector('#tocNameForm').hidden=true;
       clone.querySelector('#tocGroupName').value='';
+      clone.querySelector('#tocCourses').hidden=true;
+      clone.querySelector('#courseAssignments').replaceChildren();
+      clone.querySelector('#courseToManage').replaceChildren();
+      clone.querySelector('#courseAvailable').replaceChildren();
+      clone.querySelector('#courseManage').setAttribute('aria-expanded','false');
+      clone.querySelector('#courseManage').textContent='강좌 관리';
+      clone.querySelector('#tocList').hidden=false;
     }
   });
 })();
