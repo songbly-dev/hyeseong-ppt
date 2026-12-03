@@ -682,7 +682,8 @@ html[data-palette="minimal"] .venn g circle{fill:var(--deck-mark)}
 html[data-palette="minimal"] .prompt{border-inline-start:7px solid var(--lime)}
 html[data-palette="minimal"] .prompt .skill{background:transparent;padding-inline:0}
 html[data-palette="minimal"] .term-window{--term-caret:var(--lime)}
-html[data-palette="minimal"] .ui-btn:active{color:var(--on-primary)}
+html[data-palette="minimal"] .ui-btn:not(:disabled){background:var(--primary-fill);color:var(--on-primary)}
+html[data-palette="minimal"] .ui-btn:active:not(:disabled){background:var(--primary-active)}
 html[data-palette="minimal"] .shot{border:1px solid var(--line-strong)}
 html[data-palette="minimal"] :is(.deck-select select,#deckCourse,#tocToggle,.count){border-radius:0}
 </style>
