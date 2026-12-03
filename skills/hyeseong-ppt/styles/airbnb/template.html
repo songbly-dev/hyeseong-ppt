@@ -321,9 +321,14 @@ html[data-dark] .dg-node.ghost{background:transparent}
   const system=matchMedia('(prefers-color-scheme: dark)');
   const root=document.documentElement;
   const paletteKey='hyeseong-ppt:palette:'+location.pathname;
-  let palette=root.dataset.palette||'native';
-  try {palette=localStorage.getItem(paletteKey)||palette} catch {}
-  root.dataset.palette=palette==='dreaming-star'?palette:'native';
+  const defaultPalette=root.dataset.deckStyle==='minimal'?'minimal':'airbnb';
+  const palettes=['airbnb','dreaming-star','minimal'];
+  let palette=root.dataset.palette;
+  try {
+    const stored=localStorage.getItem(paletteKey);
+    if(stored==='native'||palettes.includes(stored))palette=stored;
+  } catch {}
+  root.dataset.palette=palettes.includes(palette)?palette:defaultPalette;
   let mode=root.dataset.theme||'auto';
   try {mode=localStorage.getItem(key)||mode} catch {}
   if(!['auto','dark','light'].includes(mode))mode='auto';
@@ -620,6 +625,67 @@ html[data-palette="dreaming-star"] .term-window{--term-caret:#ffc928}
 
 @media print{#tocToggle,#deckToc[open]{display:none}}
 </style>
+<style data-deck-palette>
+/* Minimal on the soft deck: paper, ruled surfaces, and a lime marker.
+   The minimal template supplies these treatments in its native CSS. */
+html[data-palette="minimal"]{
+  --paper:#f4f1e9;--ink:#17231d;--body:#344139;--muted:#566459;--muted-soft:#606e64;
+  --soft:#eef1ec;--soft-2:#f8f7f2;--strong:#e0e6db;--line:#c8cfc4;--line-soft:#dce1d8;--line-strong:#7d8c81;
+  --lime:#c9f450;--rausch:#39643b;--rausch-active:#2b502f;--rausch-soft:#e4edce;
+  --primary:var(--lime);--primary-fill:var(--lime);--primary-active:#b4df3c;--primary-disabled:var(--line);
+  --on-primary:#17231d;--on-ink:#c5cec8;--prompt-bg:#132019;--blue:#245fa6;--track:var(--line-soft);
+  --deck-card:#fff;--deck-brand:#17231d;--deck-mark:#c9f450;--minimal-solid:#17231d;
+  --r-sm:0px;--r-md:0px;--r-lg:0px;--r-full:0px;--lift:none;
+  --sans:Arial,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+}
+html[data-palette="minimal"][data-dark]{
+  --paper:#181e19;--ink:#edf3ea;--body:#dce6dc;--muted:#bfccbe;--muted-soft:#a9b9aa;
+  --soft:#2a342c;--soft-2:#272f28;--strong:#354236;--line:#505e52;--line-soft:#39473c;--line-strong:#829489;
+  --lime:#c4ea65;--rausch:#b1d887;--rausch-active:#d2eca3;--rausch-soft:#414f2d;
+  --primary-active:#d2eca3;--primary-disabled:#a9b9aa;--blue:#a9ceff;
+  --deck-card:#222c24;--deck-brand:#354236;--deck-mark:#536433;--minimal-solid:#354236;
+}
+html[data-palette="minimal"] .slide :is(h1,h2){letter-spacing:-.048em;color:var(--ink)}
+html[data-palette="minimal"] .slide :is(.accent,.stat strong){
+  color:inherit;background:linear-gradient(transparent 64%,var(--deck-mark) 64%);
+  box-decoration-break:clone;-webkit-box-decoration-break:clone;
+}
+html[data-palette="minimal"] mark.deck-marker{background:var(--deck-mark);color:var(--ink)}
+html[data-palette="minimal"] .close span{border-bottom-color:var(--lime)}
+html[data-palette="minimal"] :is(.card:not(:where(.card-highlight)),.steps,.hero,.figure,.badge,.dg-node,.search,.work-card,.edit-btn,.nav button){
+  background:var(--deck-card);color:var(--ink);border-color:var(--line);
+}
+html[data-palette="minimal"] :is(.slide .card,.plate,.band,.flow,.flow>span,.flow>strong,.dg-node,.dg-label,.figure,.shot,.frame img,.prompt,.term-window){border-radius:0;box-shadow:none}
+html[data-palette="minimal"] :is(.card.top:not(.card-highlight),.hero){border:1px solid var(--line)}
+html[data-palette="minimal"] .card.top:not(.card-highlight){border-top:5px solid var(--ink)}
+html[data-palette="minimal"] .flow:not(.flow-detail){background:transparent;border:0;padding:0}
+html[data-palette="minimal"] .flow>span{background:var(--soft)}
+html[data-palette="minimal"] :is(.band,.steps b,.flow>strong,.dg-node.ink,.figure figcaption){
+  background:var(--minimal-solid);color:#fff;
+}
+html[data-palette="minimal"] :is(.band b,.prompt .skill){color:var(--lime)}
+html[data-palette="minimal"] :is(.band.rausch,.band.lime,.dg-node.rausch,.dg-node.lime,.edit-btn.on,.orb){
+  background:var(--primary);color:var(--on-primary);border-color:var(--primary);
+}
+html[data-palette="minimal"] :is(.band.rausch,.band.lime) b{color:inherit}
+html[data-palette="minimal"] .orb svg{stroke:var(--on-primary)}
+html[data-palette="minimal"] .flow>i{color:var(--ink)}
+html[data-palette="minimal"] .dg-node.ink{border-color:var(--minimal-solid)}
+html[data-palette="minimal"] .dg-node.ink span{color:var(--on-ink)}
+html[data-palette="minimal"] :is(.dg-node.rausch,.dg-node.lime) span{color:var(--on-primary)}
+html[data-palette="minimal"] .dg-node.zone{background:var(--soft-2)}
+html[data-palette="minimal"] .dg-node.ghost{background:transparent}
+html[data-palette="minimal"] .dg-label{border-color:var(--line);background:var(--paper)}
+html[data-palette="minimal"] .venn circle[fill="#fff"]{fill:var(--deck-card)}
+html[data-palette="minimal"] .venn circle[stroke]{stroke:var(--line-strong)}
+html[data-palette="minimal"] .venn g circle{fill:var(--deck-mark)}
+html[data-palette="minimal"] .prompt{border-inline-start:7px solid var(--lime)}
+html[data-palette="minimal"] .prompt .skill{background:transparent;padding-inline:0}
+html[data-palette="minimal"] .term-window{--term-caret:var(--lime)}
+html[data-palette="minimal"] .ui-btn:active{color:var(--on-primary)}
+html[data-palette="minimal"] .shot{border:1px solid var(--line-strong)}
+html[data-palette="minimal"] :is(.deck-select select,#deckCourse,#tocToggle,.count){border-radius:0}
+</style>
 </head>
 <body>
 <main class="deck">
@@ -627,7 +693,7 @@ html[data-palette="dreaming-star"] .term-window{--term-caret:#ffc928}
 <header>
   <div class="brand">{brand — 영문 소문자 한 단어}</div>
 <div class="deck-settings" role="group" aria-label="발표 화면 설정">
-  <span class="deck-select"><select id="deckPalette" aria-label="색상 테마" title="색상 테마"><option value="native">에어비앤비</option><option value="dreaming-star">상상별연구소</option></select></span>
+  <span class="deck-select"><select id="deckPalette" aria-label="색상 테마" title="색상 테마"><option value="airbnb">에어비앤비</option><option value="dreaming-star">상상별연구소</option><option value="minimal">미니멀</option></select></span>
   <span class="deck-select"><select id="deckTheme" aria-label="화면 모드" title="화면 모드"><option value="auto">기기 설정</option><option value="dark">다크 모드</option><option value="light">라이트 모드</option></select></span>
 </div>
   <select id="deckCourse" aria-label="현재 강좌" data-editor></select>

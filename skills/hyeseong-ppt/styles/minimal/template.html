@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-deck-style="minimal">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -281,9 +281,14 @@ html[data-dark] .venn g circle{fill:#48582d}
   const system=matchMedia('(prefers-color-scheme: dark)');
   const root=document.documentElement;
   const paletteKey='hyeseong-ppt:palette:'+location.pathname;
-  let palette=root.dataset.palette||'native';
-  try {palette=localStorage.getItem(paletteKey)||palette} catch {}
-  root.dataset.palette=palette==='dreaming-star'?palette:'native';
+  const defaultPalette=root.dataset.deckStyle==='minimal'?'minimal':'airbnb';
+  const palettes=['airbnb','dreaming-star','minimal'];
+  let palette=root.dataset.palette;
+  try {
+    const stored=localStorage.getItem(paletteKey);
+    if(stored==='native'||palettes.includes(stored))palette=stored;
+  } catch {}
+  root.dataset.palette=palettes.includes(palette)?palette:defaultPalette;
   let mode=root.dataset.theme||'auto';
   try {mode=localStorage.getItem(key)||mode} catch {}
   if(!['auto','dark','light'].includes(mode))mode='auto';
@@ -581,6 +586,51 @@ html[data-palette="dreaming-star"] .term-window{--term-caret:#ffc928}
 
 @media print{#tocToggle,#deckToc[open]{display:none}}
 </style>
+<style data-deck-palette>
+/* Soft colors and rounded presentation components on the minimal template. */
+html[data-palette="airbnb"]{
+  --paper:#fff;--ink:#222;--body:#3f3f3f;--muted:#6a6a6a;--muted-soft:#757575;
+  --soft:#f7f7f7;--soft-2:#f9f9f9;--strong:#f2f2f2;--line:#ddd;--line-soft:#ebebeb;--line-strong:#999;
+  --rausch:#ff385c;--rausch-active:#e00b41;--rausch-soft:#ffd1da;--lime:var(--rausch);
+  --on-ink:#ccc;--prompt-bg:#222;--track:var(--line-soft);
+  --r-sm:8px;--r-md:14px;--r-lg:20px;
+  --deck-card:#fff;--soft-solid:#222;--soft-accent-ink:#b8193a;
+  --lift:0 0 0 1px rgba(0,0,0,.02),0 2px 6px rgba(0,0,0,.04),0 4px 8px rgba(0,0,0,.1);
+  --sans:"Airbnb Cereal VF",Circular,Inter,Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+}
+html[data-palette="airbnb"][data-dark]{
+  --paper:#151619;--ink:#f2f1f3;--body:#e0dfe3;--muted:#b6b5bd;--muted-soft:#aaa9b2;
+  --soft:#26272d;--soft-2:#292a31;--strong:#303138;--line:#494950;--line-soft:#38383f;--line-strong:#777781;
+  --rausch:#ff87a1;--rausch-active:#ff9db1;--rausch-soft:#542d39;--on-ink:#dbdbe4;--prompt-bg:#232429;
+  --deck-card:#202126;--soft-solid:#36363f;--soft-accent-ink:var(--rausch);--lift:0 0 0 1px var(--line);
+}
+html[data-palette="airbnb"] body{font-family:var(--sans)}
+html[data-palette="airbnb"] .slide :is(h1,h2){letter-spacing:-.03em}
+html[data-palette="airbnb"] :is(.brand,.kicker,.accent,.stat strong){
+  color:var(--soft-accent-ink);background:none;
+}
+html[data-palette="airbnb"] mark.deck-marker{background:var(--rausch-soft);color:var(--ink)}
+html[data-palette="airbnb"] :is(.card,.steps,.hero,.figure,.dg-node,.band,.prompt,.frame,.shot,.term-window){border-radius:var(--r-md)}
+html[data-palette="airbnb"] :is(.card:not(.card-highlight),.steps,.hero,.figure,.dg-node){background:var(--deck-card);border-color:var(--line)}
+html[data-palette="airbnb"] :is(.hero,.card.top:not(.card-highlight),.shot){box-shadow:var(--lift);border:0}
+html[data-palette="airbnb"] :is(.band,.dg-node.ink,.figure figcaption){background:var(--soft-solid);color:#fff}
+html[data-palette="airbnb"] :is(.band.lime,.dg-node.lime,.dg-node.rausch,.flow>strong,.edit-btn.on){
+  background:#a62a49;color:#fff;border-color:#a62a49;
+}
+html[data-palette="airbnb"] .band b{color:#ff9db1}
+html[data-palette="airbnb"] .band.lime b{color:inherit}
+html[data-palette="airbnb"] :is(.dg-node.lime,.dg-node.rausch) span{color:#fff}
+html[data-palette="airbnb"] .dg-node.zone{background:var(--soft-2)}
+html[data-palette="airbnb"] .dg-node.ghost{background:transparent}
+html[data-palette="airbnb"] .flow:not(.flow-detail){
+  background:var(--deck-card);border:1px solid var(--line);border-radius:24px;padding:8px;box-shadow:var(--lift);
+}
+html[data-palette="airbnb"] .flow>:is(span,strong){border-radius:999px}
+html[data-palette="airbnb"] .flow>span{background:transparent}
+html[data-palette="airbnb"] .flow.flow-detail{border-radius:var(--r-lg)}
+html[data-palette="airbnb"] .venn g circle{fill:var(--rausch-soft)}
+html[data-palette="airbnb"] .venn .v-c span{color:var(--body)}
+</style>
 </head>
 <body>
 <main class="deck">
@@ -588,7 +638,7 @@ html[data-palette="dreaming-star"] .term-window{--term-caret:#ffc928}
 <header>
   <div class="brand">{BRAND — 영문 대문자}</div>
 <div class="deck-settings" role="group" aria-label="발표 화면 설정">
-  <span class="deck-select"><select id="deckPalette" aria-label="색상 테마" title="색상 테마"><option value="native">미니멀</option><option value="dreaming-star">상상별연구소</option></select></span>
+  <span class="deck-select"><select id="deckPalette" aria-label="색상 테마" title="색상 테마"><option value="minimal" selected>미니멀</option><option value="airbnb">에어비앤비</option><option value="dreaming-star">상상별연구소</option></select></span>
   <span class="deck-select"><select id="deckTheme" aria-label="화면 모드" title="화면 모드"><option value="auto">기기 설정</option><option value="dark">다크 모드</option><option value="light">라이트 모드</option></select></span>
 </div>
   <select id="deckCourse" aria-label="현재 강좌" data-editor></select>
